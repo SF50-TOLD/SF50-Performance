@@ -1,0 +1,582 @@
+#!/usr/bin/env python3
+"""Write golden vectors from Data-Extraction's reference evaluator, for the Swift reader to match.
+
+Each vector is one calculation: a package, configuration, identity, choices, inputs and read mode, with
+the reference evaluator's result: a value, or the class of its refusal. Inputs are sampled around and
+beyond each identity's printed values, so vectors cover interpolation, holds, refusals outside the
+envelope, modifiers and limits.
+
+The vectors are derived from manual extracts, so write them only somewhere private, never into this
+repository. Run this with Data-Extraction's Python environment, from its checkout, for every package
+or the ones named:
+
+    cd ../Data-Extraction && python -I ../SF50-Performance/script/golden-vectors data OUT.json
+"""
+
+import argparse
+import itertools
+import json
+import random
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+from afm_extraction.evaluate import (
+    EvaluationError,
+    LimitError,
+    NoDataError,
+    OutsideEnvelopeError,
+    Package,
+)
+from afm_extraction.modifiers import AnyOf, Selected
+from afm_extraction.variations import (
+    SelectionError,
+    UnextractedSelectionError,
+    UnsupportedSelectionError,
+)
+
+SAMPLES = 12
+"""Input points sampled per identity, configuration and selection."""
+
+GRID_SAMPLES = 3
+"""Of those, how many are also evaluated in grid mode."""
+
+MARGIN = 0.15
+"""How far beyond a variable's printed range some samples reach, as a fraction of the range."""
+
+DEFAULT_RANGES = {
+    "headwind": (0.0, 30.0),
+    "tailwind": (0.0, 15.0),
+    "slope": (-3.0, 3.0),
+    "gust-factor": (0.0, 15.0),
+}
+"""Ranges for variables no table prints, read by modifiers' drivers and tests."""
+
+ZERO_DEFAULTS = {"headwind", "tailwind", "slope", "gust-factor"}
+"""Variables that default to zero while discovering which inputs an identity needs."""
+
+DISCOVERY_CELLS = 5
+"""How many printed cells, spread through a table, input discovery may start from."""
+
+DISCOVERY_TABLES = 6
+"""How many of the tables an identity reads input discovery starts from printed cells of."""
+
+DISCOVERY_FRACTIONS = (0.5, 0.25, 0.1, 0.75)
+"""How far through each variable's package-wide printed range discovery starts once the starts inside
+the tables an identity reads are spent."""
+
+RANDOM_STARTS = 300
+"""How many random points input discovery tries when every other start fails."""
+
+MAX_COMBINATIONS = 64
+"""How many combinations of unset axes' values discovery tries for an identity."""
+
+MAX_DISCOVERY = 12
+"""How many missing inputs discovery adds before giving up on an identity."""
+
+
+def refusal(error: Exception) -> str:
+    """The class of a refusal, as the Swift reader classifies it."""
+    if isinstance(error, LimitError):
+        return "limit"
+    if isinstance(error, (OutsideEnvelopeError, NoDataError)):
+        return "want-of-data"
+    if isinstance(
+        error, (UnsupportedSelectionError, UnextractedSelectionError, SelectionError)
+    ):
+        return "selection"
+    return "invalid"
+
+
+def printed_ranges(package: Package) -> dict[str, tuple[float, float]]:
+    """The least and greatest value each variable is printed at, across every table."""
+    ranges: dict[str, tuple[float, float]] = {}
+    for table in package.tables:
+        try:
+            rows = table.rows
+        except EvaluationError, OSError:
+            continue
+        for index, name in enumerate(table.inputs):
+            if name in table.categorical:
+                continue
+            values = [point[index] for point, _ in rows]
+            if not values:
+                continue
+            low, high = ranges.get(name, (min(values), max(values)))
+            ranges[name] = (min(low, *values), max(high, *values))
+    return ranges
+
+
+def printed_spans(package: Package) -> dict[str, list[tuple[float, float]]]:
+    """The range each table prints each variable over, grouped by variable."""
+    spans: dict[str, list[tuple[float, float]]] = {}
+    for table in package.tables:
+        try:
+            rows = table.rows
+        except EvaluationError, OSError:
+            continue
+        for index, name in enumerate(table.inputs):
+            values = [point[index] for point, _ in rows]
+            if name not in table.categorical and values:
+                spans.setdefault(name, []).append((min(values), max(values)))
+    return spans
+
+
+def random_start(
+    spans: dict[str, list[tuple[float, float]]], generator: random.Random
+) -> dict[str, float]:
+    """A point with each variable within the range some table prints it over, so that the variables an
+    identity reads through different tables can each fall within their table."""
+    return {
+        name: generator.uniform(*generator.choice(choices))
+        for name, choices in spans.items()
+        if name not in ZERO_DEFAULTS
+    }
+
+
+def selected(conditions: dict, where: tuple) -> list[dict[str, str]]:
+    """``conditions`` alone and with each combination of one selected value from each test in ``where``
+    that names some, skipping those that contradict ``conditions`` or each other."""
+    groups = [
+        [term for term in test.terms if isinstance(term, Selected)]
+        if isinstance(test, AnyOf)
+        else [test]
+        for test in where
+        if isinstance(test, (AnyOf, Selected))
+    ]
+    found = [dict(conditions)]
+    for terms in itertools.product(*(group for group in groups if group)):
+        choices = dict(conditions)
+        consistent = all(
+            choices.setdefault(term.axis, term.value) == term.value for term in terms
+        )
+        if consistent and choices not in found:
+            found.append(choices)
+    return found
+
+
+def selections(
+    package: Package, configuration: str, identity: str
+) -> list[dict[str, str]]:
+    """Choices that exercise an identity: each of its tables' and combinations' conditions, and with each
+    of its modifiers', each table's and modifier's also with the selected values its ``where`` tests
+    for."""
+    sources = package.configurations[configuration]
+    found: list[dict[str, str]] = []
+    bases = [
+        choices
+        for table in package.tables
+        if table.identity == identity and sources.get(table.path) == table.document
+        for choices in selected(table.conditions, table.where)
+    ] + [
+        dict(combination.when)
+        for combination in package.combinations
+        if combination.produces == identity and combination.when
+    ]
+    bases = bases or [{}]
+    whens = [
+        choices
+        for modifier in package.modifiers
+        if identity in (modifier.target, modifier.produces)
+        for choices in selected(modifier.when, modifier.where)
+        if choices
+    ]
+    for base in bases:
+        for extra in [{}, *whens]:
+            if any(base.get(axis, value) != value for axis, value in extra.items()):
+                continue
+            choices = {**base, **extra}
+            if choices not in found:
+                found.append(choices)
+    return found
+
+
+def table_ranges(cells: list[tuple]) -> dict[str, tuple[float, float]]:
+    """The least and greatest value each variable is printed at in some tables, as ``(table, rows)``."""
+    ranges: dict[str, tuple[float, float]] = {}
+    for table, rows in cells:
+        for index, name in enumerate(table.inputs):
+            if name in table.categorical:
+                continue
+            values = [point[index] for point, _ in rows]
+            low, high = ranges.get(name, (min(values), max(values)))
+            ranges[name] = (min(low, *values), max(high, *values))
+    return ranges
+
+
+def starting_points(
+    cells: list[tuple], ranges: dict[str, tuple[float, float]]
+) -> list[dict[str, float]]:
+    """Input points to start discovery from: inside the tables an identity reads, the middle of the
+    ranges they print, and that with ``DISCOVERY_CELLS`` printed cells spread through each of the
+    first ``DISCOVERY_TABLES`` of them; then points ``DISCOVERY_FRACTIONS`` of the way through the
+    ranges printed across the package."""
+    middle = {
+        name: (low + high) / 2
+        for name, (low, high) in table_ranges(cells).items()
+        if name not in ZERO_DEFAULTS
+    }
+    starts = [middle]
+    for table, rows in cells[:DISCOVERY_TABLES]:
+        starts.extend(
+            middle
+            | {
+                name: value
+                for name, value in zip(
+                    table.inputs,
+                    rows[index * (len(rows) - 1) // (DISCOVERY_CELLS - 1)][0],
+                    strict=True,
+                )
+                if name not in ZERO_DEFAULTS
+            }
+            for index in range(DISCOVERY_CELLS)
+        )
+    starts.extend(
+        {
+            name: low + (high - low) * fraction
+            for name, (low, high) in ranges.items()
+            if name not in ZERO_DEFAULTS
+        }
+        for fraction in DISCOVERY_FRACTIONS
+    )
+    return starts
+
+
+def needed_inputs(
+    package: Package,
+    configuration: str,
+    identity: str,
+    choices: dict,
+    ranges: dict,
+    spans: dict[str, list[tuple[float, float]]],
+) -> tuple[list[str] | None, bool]:
+    """The variables an identity needs under a selection, and whether an evaluation then succeeded.
+
+    Evaluates from points inside the tables the identity reads, then from points through the package's
+    ranges, then from ``RANDOM_STARTS`` random points within the ranges of single tables, and at
+    mid-range values of variables none takes, until one evaluation succeeds. A refusal moves on to the
+    next start where another point might succeed: after a refusal outside the envelope or for a limit,
+    or, among the starts before the random ones, for want of a table there."""
+    found: list[str] | None = None
+    fixed = starting_points(
+        read_cells(package, configuration, identity, choices), ranges
+    )
+    generator = random.Random(f"{configuration} {identity} {sorted(choices.items())}")
+    starts = itertools.chain(
+        fixed, (random_start(spans, generator) for _ in range(RANDOM_STARTS))
+    )
+    for index, start in enumerate(starts):
+        names, refused = discovered(
+            package, configuration, identity, choices, ranges, start
+        )
+        if names is not None and (found is None or len(names) > len(found)):
+            found = names
+        if refused is None:
+            return names, True
+        if not retries(refused, before_random=index + 1 < len(fixed)):
+            break
+    return found, False
+
+
+def retries(refused: Exception, before_random: bool) -> bool:
+    """Whether discovery tries another start after a refusal, which depends on the point for a refusal
+    outside the envelope or for a limit, and may for want of a table whose ``where`` excludes it."""
+    if isinstance(refused, (OutsideEnvelopeError, LimitError)):
+        return True
+    return before_random and isinstance(refused, NoDataError)
+
+
+def discovered(
+    package: Package,
+    configuration: str,
+    identity: str,
+    choices: dict,
+    ranges: dict,
+    start: dict[str, float],
+) -> tuple[list[str] | None, Exception | None]:
+    """The variables an evaluation from ``start`` asked for, or None where it can't be evaluated at
+    all, and its refusal, or None where it succeeded."""
+    inputs: dict[str, float] = {}
+    for _ in range(MAX_DISCOVERY):
+        try:
+            package.evaluate(identity, inputs, choices, configuration)
+            return sorted(inputs), None
+        except EvaluationError as error:
+            message = str(error)
+            if "needs an input" not in message:
+                return sorted(inputs), error
+            name = message.split("'")[1]
+            if name in start:
+                inputs[name] = start[name]
+            elif name in ZERO_DEFAULTS:
+                inputs[name] = 0.0
+            else:
+                low, high = ranges.get(name, DEFAULT_RANGES.get(name, (0.0, 10.0)))
+                inputs[name] = (low + high) / 2
+        except Exception as error:  # noqa: BLE001 - a selection refusal or reference evaluator crash is not a vector
+            return None, error
+    return None, EvaluationError(f"{identity} needs more than {MAX_DISCOVERY} inputs")
+
+
+def variants(unset: list, choices: dict) -> Iterator[list[dict]]:
+    """Selections extending ``choices`` over the unset axes: first each value of each axis in turn,
+    then each combination of values of all of them, up to ``MAX_COMBINATIONS``."""
+    yield [{**choices, axis.name: value} for axis in unset for value in axis.names]
+    names = [axis.name for axis in unset]
+    combinations = itertools.product(*(axis.names for axis in unset))
+    yield [
+        {**choices, **dict(zip(names, values, strict=True))}
+        for values in itertools.islice(combinations, MAX_COMBINATIONS)
+    ]
+
+
+def chosen_for_success(
+    package: Package,
+    configuration: str,
+    identity: str,
+    choices: dict,
+    ranges: dict,
+    spans: dict[str, list[tuple[float, float]]],
+) -> list[tuple[dict, list[str]]]:
+    """The selections to sample an identity under, each with the variables it needs.
+
+    Where the identity can't be evaluated under ``choices`` because it reads tables of an axis nobody
+    has chosen a value for, such as the flap setting a landing speed depends on, each value of each
+    such axis is tried in turn, then each combination of them, and the first of those sets that
+    evaluate is returned. ``choices`` itself is always returned too, to sample its refusals."""
+    names, succeeded = needed_inputs(
+        package, configuration, identity, choices, ranges, spans
+    )
+    if succeeded or names is None:
+        return [] if names is None else [(choices, names)]
+    unset = [
+        axis
+        for axis in package.variations
+        if axis.baseline is None and axis.name not in choices
+    ]
+    for stage in variants(unset, choices):
+        resolved = []
+        for variant in stage:
+            variant_names, variant_succeeded = needed_inputs(
+                package, configuration, identity, variant, ranges, spans
+            )
+            if variant_succeeded and variant_names is not None:
+                resolved.append((variant, variant_names))
+        if resolved:
+            return [(choices, names), *resolved]
+    return [(choices, names)]
+
+
+def sample(
+    names: list[str], ranges: dict, generator: random.Random, margin: float
+) -> dict[str, float]:
+    """One input point: each variable within its printed range, or as far beyond as ``margin`` of it, with
+    one wind sense."""
+    point: dict[str, float] = {}
+    for name in names:
+        low, high = ranges.get(name, DEFAULT_RANGES.get(name, (0.0, 10.0)))
+        span = (high - low) or 1.0
+        value = generator.uniform(low - margin * span, high + margin * span)
+        point[name] = round(value, 3)
+    if "headwind" in point and "tailwind" in point:
+        point["tailwind" if generator.random() < 0.6 else "headwind"] = 0.0
+    return point
+
+
+def printed_cells(
+    package: Package, configuration: str, identity: str, choices: dict
+) -> list[tuple]:
+    """The tables that give an identity in a configuration under a selection, or under the values a
+    combination that reads the identity itself reads it under, as ``(table, rows)``."""
+    sources = package.configurations[configuration]
+    read = next(
+        (
+            {**choices, **combination.under}
+            for combination in package.combinations
+            if combination.produces == identity
+            and combination.reads_own_product
+            and combination.when.items() <= choices.items()
+        ),
+        choices,
+    )
+    found = []
+    for table in package.tables:
+        if table.identity != identity or sources.get(table.path) != table.document:
+            continue
+        if any(
+            read.get(axis, value) != value for axis, value in table.conditions.items()
+        ):
+            continue
+        try:
+            rows = table.rows
+        except EvaluationError, OSError:
+            continue
+        if rows and table.inputs:
+            found.append((table, rows))
+    return found
+
+
+def read_cells(
+    package: Package, configuration: str, identity: str, choices: dict
+) -> list[tuple]:
+    """The tables that give an identity and, through their inputs, each identity it reads, as
+    ``(table, rows)``."""
+    found = []
+    pending = [identity]
+    seen = {identity}
+    while pending:
+        cells = printed_cells(package, configuration, pending.pop(0), choices)
+        found.extend(cells)
+        for table, _ in cells:
+            for name in table.inputs:
+                if name in package.identities and name not in seen:
+                    seen.add(name)
+                    pending.append(name)
+    return found
+
+
+def near_cell(
+    cells: list[tuple], names: list[str], ranges: dict, generator: random.Random
+) -> dict[str, float]:
+    """One input point between a printed cell and the next printed value of each of its inputs, with
+    the identity's other inputs within their ranges and at most one wind sense."""
+    table, rows = generator.choice(cells)
+    point, _ = generator.choice(rows)
+    inputs = sample(names, ranges, generator, 0.0)
+    for name in sorted(ZERO_DEFAULTS & inputs.keys()):
+        if generator.random() < 0.5:
+            inputs[name] = 0.0
+    for index, name in enumerate(table.inputs):
+        if name in table.categorical or name not in inputs:
+            continue
+        printed = sorted({row[index] for row, _ in rows})
+        position = printed.index(point[index])
+        neighbour = printed[min(position + 1, len(printed) - 1)]
+        inputs[name] = round(
+            point[index] + (neighbour - point[index]) * generator.random(), 3
+        )
+    if inputs.get("headwind") and inputs.get("tailwind"):
+        inputs["tailwind" if "headwind" in table.inputs else "headwind"] = 0.0
+    return inputs
+
+
+def evaluate(package: Package, vector: dict) -> dict | None:
+    """The vector with the reference evaluator's result, or None where the evaluator crashes."""
+    try:
+        value = package.evaluate(
+            vector["identity"],
+            vector["inputs"],
+            vector["choices"],
+            vector["configuration"],
+            vector["mode"],
+        )
+        return {**vector, "value": value}
+    except (EvaluationError, SelectionError) as error:
+        return {**vector, "refusal": refusal(error)}
+    except Exception:  # noqa: BLE001 - a reference evaluator crash is not a vector
+        return None
+
+
+def vectors(root: Path, aircraft: str, limit: int) -> list[dict]:
+    """Golden vectors for one package: every one sampled, or where there are more, a value for each
+    identity in each configuration that has one and the rest of ``limit`` at random, with a warning."""
+    package = Package.load(root / aircraft)
+    ranges = printed_ranges(package)
+    spans = printed_spans(package)
+    generator = random.Random(aircraft)
+    found: list[dict] = []
+    for configuration in sorted(package.configurations):
+        for identity in sorted(package.identities):
+            for base in selections(package, configuration, identity):
+                for choices, names in chosen_for_success(
+                    package, configuration, identity, base, ranges, spans
+                ):
+                    cells = read_cells(package, configuration, identity, choices)
+                    printed = ranges | table_ranges(cells)
+                    for index in range(SAMPLES):
+                        if cells and index % 2 == 0:
+                            inputs = near_cell(cells, names, printed, generator)
+                        else:
+                            inputs = sample(
+                                names,
+                                printed,
+                                generator,
+                                0.0 if index % 4 == 1 else MARGIN,
+                            )
+                        modes = (
+                            ["interpolate", "grid"]
+                            if index < GRID_SAMPLES
+                            else ["interpolate"]
+                        )
+                        for mode in modes:
+                            vector = {
+                                "aircraft": aircraft,
+                                "configuration": configuration,
+                                "identity": identity,
+                                "choices": choices,
+                                "inputs": inputs,
+                                "mode": mode,
+                            }
+                            if (result := evaluate(package, vector)) is not None:
+                                found.append(result)
+    if len(found) <= limit:
+        return found
+    kept = set(first_values(found).values())
+    rest = [index for index in range(len(found)) if index not in kept]
+    kept.update(generator.sample(rest, max(limit - len(kept), 0)))
+    print(
+        f"{aircraft}: kept {len(kept)} of {len(found)} vectors; raise --limit to keep more",
+        file=sys.stderr,
+    )
+    return [found[index] for index in sorted(kept)]
+
+
+def first_values(found: list[dict]) -> dict[tuple[str, str], int]:
+    """The index of the first vector with a value for each configuration and identity."""
+    first: dict[tuple[str, str], int] = {}
+    for index, vector in enumerate(found):
+        if "value" in vector:
+            first.setdefault((vector["configuration"], vector["identity"]), index)
+    return first
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("data", type=Path, help="Data-Extraction's data directory")
+    parser.add_argument(
+        "output",
+        type=Path,
+        help="Where to write the vectors (never inside this repository)",
+    )
+    parser.add_argument(
+        "aircraft",
+        nargs="*",
+        help="Packages to sample; every package when none are named",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=50_000,
+        help="Most vectors per package, chosen at random beyond a value for each identity in each "
+        "configuration",
+    )
+    arguments = parser.parse_args()
+    names = arguments.aircraft or sorted(
+        path.parent.name for path in arguments.data.glob("*/manifest.json")
+    )
+    found = list(
+        itertools.chain.from_iterable(
+            vectors(arguments.data, name, arguments.limit) for name in names
+        )
+    )
+    arguments.output.write_text(json.dumps(found))
+    refused = sum("refusal" in vector for vector in found)
+    print(
+        f"{len(found)} vectors ({refused} refusals) from {len(names)} packages",
+        file=sys.stderr,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
