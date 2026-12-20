@@ -310,7 +310,8 @@ public final class PerformancePackage: Sendable {
     modifiers: Bool,
     embodied: Set<String>?,
     given: [String: Double],
-    reader: TableReader = .lookup
+    reader: TableReader = .lookup,
+    limits: LimitPolicy = .refuse
   ) throws(Refusal) -> Evaluation {
     try Self.refuseUndefined(inputs)
     try Self.refuseUndefined(given)
@@ -325,7 +326,8 @@ public final class PerformancePackage: Sendable {
       embodied: embodied,
       given: given,
       choices: choices,
-      reader: reader
+      reader: reader,
+      limitPolicy: limits
     )
   }
 

@@ -74,11 +74,11 @@ struct PackageVerifier {
   /// Every equation-read table read one printed step beyond each edge of each input, from up to
   /// ``extrapolationRows`` of the rows at that edge, and a printed span beyond the edge where each
   /// input improves performance, all at once, with the inputs its identity needs beyond its own set
-  /// to neutral values: each read must give a finite value, refuse as outside the envelope or beyond
-  /// an operating limit, or find no table because the table's own `where` excludes the point; the
-  /// table's own equation may refuse only beyond an edge where an input doesn't improve performance;
-  /// and some read of each table must reach its equation, unless every read is beyond a limit. A
-  /// table with no input that prints a step is read at its printed rows instead.
+  /// to neutral values: each read must give a finite value, refuse as outside the envelope, or find
+  /// no table because the table's own `where` excludes the point; the table's own equation may refuse
+  /// only beyond an edge where an input doesn't improve performance; and some read of each table must
+  /// reach its equation. A table with no input that prints a step is read at its printed rows
+  /// instead.
   func extrapolations() -> Extrapolations {
     var result = Extrapolations()
     let neutral = neutralInputs()
@@ -96,7 +96,6 @@ struct PackageVerifier {
       let equation = table.equation ?? table.key
       for configuration in package.configurationsReading(table) {
         var reached = false
-        var limited = 0
         for probe in probes {
           let place =
             "\(table.key) in \(configuration) at \(PackageTable.cellText(table.inputs, probe.point))"
@@ -124,16 +123,13 @@ struct PackageVerifier {
               continue
             }
             result.guarded += 1
-          } catch  where error.kind.isLimit {
-            limited += 1
           } catch  where error.kind == .noData && excludes(table, probe.point) {
             result.unpublished += 1
           } catch {
             result.failures.append("\(place): \(error.message)")
           }
         }
-        result.limited += limited
-        if !reached, limited < probes.count {
+        if !reached {
           result.failures.append("\(table.key) in \(configuration): no read reached its equation")
         }
       }
@@ -697,9 +693,6 @@ struct PackageVerifier {
     /// How many refused as outside the envelope, as a fit guard does.
     var guarded = 0
 
-    /// How many refused as beyond an operating limit.
-    var limited = 0
-
     /// How many refused because the table's own `where` excludes the point and no other table gives
     /// the identity there.
     var unpublished = 0
@@ -713,11 +706,6 @@ struct PackageVerifier {
 extension Refusal.Kind {
   fileprivate var isOutsideEnvelope: Bool {
     if case .outsideEnvelope = self { return true }
-    return false
-  }
-
-  fileprivate var isLimit: Bool {
-    if case .limit = self { return true }
     return false
   }
 }

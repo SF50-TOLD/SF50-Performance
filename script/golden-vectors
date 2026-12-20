@@ -2,9 +2,10 @@
 """Write golden vectors from Data-Extraction's reference evaluator, for the Swift reader to match.
 
 Each vector is one calculation: a package, configuration, identity, choices, inputs and read mode, with
-the reference evaluator's result: a value, or the class of its refusal. Inputs are sampled around and
-beyond each identity's printed values, so vectors cover interpolation, holds, refusals outside the
-envelope, modifiers and limits.
+the reference evaluator's result: a value, or the class of its refusal. A vector refused for a limit
+also has the result with no limit checked, as the Swift reader gives it when it warns of limits rather
+than refusing. Inputs are sampled around and beyond each identity's printed values, so vectors cover
+interpolation, holds, refusals outside the envelope, modifiers and limits.
 
 The vectors are derived from manual extracts, so write them only somewhere private, never into this
 repository. Run this with Data-Extraction's Python environment, from its checkout, for every package
@@ -20,9 +21,11 @@ import random
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from unittest import mock
 
 from afm_extraction.evaluate import (
     EvaluationError,
+    Limit,
     LimitError,
     NoDataError,
     OutsideEnvelopeError,
@@ -461,7 +464,21 @@ def near_cell(
 
 
 def evaluate(package: Package, vector: dict) -> dict | None:
-    """The vector with the reference evaluator's result, or None where the evaluator crashes."""
+    """The vector with the reference evaluator's result, and for a refusal for a limit, its result with
+    no limit checked as ``unlimited``; or None where the evaluator crashes."""
+    if (found := result(package, vector)) is None:
+        return None
+    if found.get("refusal") == "limit":
+        with mock.patch.object(Limit, "within", return_value=True):
+            if (unlimited := result(package, vector)) is None:
+                return None
+        found["unlimited"] = unlimited
+    return {**vector, **found}
+
+
+def result(package: Package, vector: dict) -> dict | None:
+    """The reference evaluator's result for a vector: its value, or the class of its refusal, or None
+    where the evaluator crashes."""
     try:
         value = package.evaluate(
             vector["identity"],
@@ -470,9 +487,9 @@ def evaluate(package: Package, vector: dict) -> dict | None:
             vector["configuration"],
             vector["mode"],
         )
-        return {**vector, "value": value}
+        return {"value": value}
     except (EvaluationError, SelectionError) as error:
-        return {**vector, "refusal": refusal(error)}
+        return {"refusal": refusal(error)}
     except Exception:  # noqa: BLE001 - a reference evaluator crash is not a vector
         return None
 

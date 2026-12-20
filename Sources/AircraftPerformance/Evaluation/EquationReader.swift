@@ -41,6 +41,9 @@ public struct Reading: Sendable, Hashable {
   /// The corrections whose input lies beyond their limits on the side that improves performance, and
   /// which were applied at the limit instead, by modifier name and side.
   public let clampedCorrections: [String: Refusal.Side]
+
+  /// The operating limits the figure was computed beyond, under ``LimitPolicy/warn``.
+  public let exceeded: [LimitExceedance]
 }
 
 /// One table read by its equation.
@@ -110,6 +113,11 @@ extension PerformancePackage {
   ///
   /// - Parameters:
   ///   - preference: The reader to use.
+  ///   - limits: Whether a figure beyond an operating limit is refused or given with the limit
+  ///     recorded. Either way, a figure that ``TableReaderPreference/lookup`` or
+  ///     ``TableReaderPreference/preferEquation`` can't give for want of data beyond a limit is
+  ///     refused for the limit, and ``TableReaderPreference/equationOnly`` refuses it with the reason
+  ///     it gives none by equation.
   ///   - The other parameters are those of ``evaluate(_:inputs:choices:configuration:mode:modifiers:embodied:given:)``.
   /// - Throws: A ``Refusal`` naming why the package gives no figure, or, for
   ///   ``TableReaderPreference/equationOnly``, why it gives none by equation.
@@ -122,7 +130,8 @@ extension PerformancePackage {
     modifiers: Bool = true,
     embodied: Set<String>? = nil,
     given: [String: Double] = [:],
-    preference: TableReaderPreference
+    preference: TableReaderPreference,
+    limits: LimitPolicy = .warn
   ) throws(Refusal) -> Reading {
     func evaluation(_ reader: TableReader) throws(Refusal) -> Evaluation {
       try self.evaluation(
@@ -133,16 +142,25 @@ extension PerformancePackage {
         modifiers: modifiers,
         embodied: embodied,
         given: given,
-        reader: reader
+        reader: reader,
+        limits: limits
       )
     }
     func byLookup() throws(Refusal) -> Reading {
-      Reading(
-        value: try evaluation(.lookup).value(identity),
+      let byLookup = try evaluation(.lookup)
+      let value: Double
+      do {
+        value = try byLookup.value(identity)
+      } catch {
+        throw byLookup.refusal(replacing: error)
+      }
+      return Reading(
+        value: value,
         reader: .lookup,
         equations: [:],
         extrapolatedCorrections: [:],
-        clampedCorrections: [:]
+        clampedCorrections: [:],
+        exceeded: byLookup.exceeded.value.map(\.limit)
       )
     }
     guard preference != .lookup else { return try byLookup() }
@@ -164,7 +182,8 @@ extension PerformancePackage {
       reader: .equation,
       equations: readings.equations,
       extrapolatedCorrections: readings.corrections,
-      clampedCorrections: readings.clampedCorrections
+      clampedCorrections: readings.clampedCorrections,
+      exceeded: byEquation.exceeded.value.map(\.limit)
     )
   }
 

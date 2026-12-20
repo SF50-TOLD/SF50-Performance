@@ -22,6 +22,10 @@ struct Evaluation {
   var unbounded = Set<String>()
   var reader = TableReader.lookup
   var readings = Box(EquationReadings())
+  var limitPolicy = LimitPolicy.refuse
+  /// The limits this calculation was found beyond under ``LimitPolicy/warn``, each with the refusal
+  /// ``LimitPolicy/refuse`` gives for it.
+  var exceeded = Box<[(limit: LimitExceedance, refusal: Refusal)]>([])
 
   /// This calculation with every table interpolated, as modifiers' value tables are read.
   var interpolating: Self {
@@ -41,7 +45,8 @@ struct Evaluation {
     embodied: Set<String>?,
     given: [String: Double],
     choices: VariationValues,
-    reader: TableReader = .lookup
+    reader: TableReader = .lookup,
+    limitPolicy: LimitPolicy = .refuse
   ) {
     self.package = package
     self.configuration = configuration
@@ -53,6 +58,7 @@ struct Evaluation {
     self.given = given
     self.choices = choices
     self.reader = reader
+    self.limitPolicy = limitPolicy
   }
 
   private static func refuseTakingAll(_ modifiers: [Modifier], shares: [Double]) throws(Refusal) {
@@ -208,6 +214,7 @@ struct Evaluation {
     var printed = interpolating
     printed.modifiers = false
     printed.resetCaches()
+    printed.exceeded = Box([])
 
     func reading(_ value: Double) throws(Refusal) -> Double? {
       do {
@@ -367,7 +374,7 @@ struct Evaluation {
     pins: Pins
   ) throws(Refusal) -> (Self, Pins) {
     var (evaluation, pinned) = try at(band.variable, value: value, pins: pins)
-    if band.endsBeyondLimits { evaluation.unbounded.insert(band.variable) }
+    if band.endsBeyondLimits || limitPolicy == .warn { evaluation.unbounded.insert(band.variable) }
     return (evaluation, pinned)
   }
 
@@ -577,7 +584,8 @@ struct Evaluation {
 
   // MARK: Limits
 
-  /// Refuses this calculation of an identity when it is beyond a limit that bounds it.
+  /// Refuses this calculation of an identity when it is beyond a limit that bounds it, or under
+  /// ``LimitPolicy/warn`` records the limit.
   func enforce(_ identity: String) throws(Refusal) {
     let key = EnforcedKey(identity: identity, mode: mode)
     guard !enforced.value.contains(key) else { return }
@@ -603,6 +611,14 @@ struct Evaluation {
     return isSupplied(first, pins: [:]) && isSupplied(second, pins: [:])
   }
 
+  /// The refusal to give for `error`: when it is for want of data and this calculation was found
+  /// beyond a limit, the refusal ``LimitPolicy/refuse`` gives for the first such limit; otherwise
+  /// `error` itself.
+  func refusal(replacing error: Refusal) -> Refusal {
+    guard error.isWantOfData, let first = exceeded.value.first else { return error }
+    return first.refusal
+  }
+
   private func check(_ limit: PackageLimit) throws(Refusal) {
     guard let bounds = limit.bounds else { return }
     let checking = byLookup
@@ -613,6 +629,30 @@ struct Evaluation {
       case .identity(let identity): bound = try checking.value(identity)
     }
     if limit.isWithin(value, limit: bound) { return }
+    let refusal = refusal(beyond: limit, bounds: bounds, value: value, bound: bound)
+    guard limitPolicy == .warn else { throw refusal }
+    let exceedance = LimitExceedance(
+      name: limit.name,
+      variable: bounds,
+      value: value,
+      limit: bound,
+      unit: limit.unit,
+      side: limit.side,
+      requires: limit.requires.sorted(),
+      excludes: limit.excludes.sorted(),
+      sources: limit.sources
+    )
+    if !exceeded.value.contains(where: { $0.limit == exceedance }) {
+      exceeded.value.append((exceedance, refusal))
+    }
+  }
+
+  private func refusal(
+    beyond limit: PackageLimit,
+    bounds: String,
+    value: Double,
+    bound: Double
+  ) -> Refusal {
     var unless = ""
     if embodied == nil, !limit.modifications.isEmpty {
       let requires = limit.requires.sorted().joined(separator: ", ")
@@ -622,7 +662,7 @@ struct Evaluation {
         + (excludes.isEmpty ? "" : " and without \(excludes)")
         + "; state the embodied modifications if they differ)"
     }
-    throw Refusal(
+    return Refusal(
       .limit(name: limit.name),
       "\(limit.name): \(bounds) \(value.formatted) is beyond the \(limit.side ?? "limit") of \(bound.formatted) \(limit.unit)\(unless) (\(limit.sources.joined(separator: "; ")))"
     )

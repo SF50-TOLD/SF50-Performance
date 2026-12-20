@@ -46,8 +46,7 @@ struct ConformanceTests {
       found.failures.isEmpty,
       """
       \(found.failures.count) of \(found.values + found.guarded) reads, of which \(found.clamped) \
-      were read short and \(found.guarded) refused; \(found.limited) more refused for a limit and \
-      \(found.unpublished) unpublished:
+      were read short and \(found.guarded) refused and \(found.unpublished) unpublished:
       \(found.failures.prefix(40).joined(separator: "\n"))
       """
     )
