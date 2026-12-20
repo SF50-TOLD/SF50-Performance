@@ -20,6 +20,8 @@ struct Evaluation {
   var active = Box<Set<ActiveKey>>([])
   var enforced = Box<Set<EnforcedKey>>([])
   var unbounded = Set<String>()
+  var reader = TableReader.lookup
+  var readings = Box(EquationReadings())
 
   /// This calculation with every table interpolated, as modifiers' value tables are read.
   var interpolating: Self {
@@ -38,7 +40,8 @@ struct Evaluation {
     modifiers: Bool,
     embodied: Set<String>?,
     given: [String: Double],
-    choices: VariationValues
+    choices: VariationValues,
+    reader: TableReader = .lookup
   ) {
     self.package = package
     self.configuration = configuration
@@ -49,6 +52,7 @@ struct Evaluation {
     self.embodied = embodied
     self.given = given
     self.choices = choices
+    self.reader = reader
   }
 
   private static func refuseTakingAll(_ modifiers: [Modifier], shares: [Double]) throws(Refusal) {
@@ -101,7 +105,7 @@ struct Evaluation {
   /// An identity's running value after its modifiers' stages up to `until` (all when nil).
   func value(_ identity: String, pins: Pins = [:], until: Int? = nil) throws(Refusal) -> Double {
     if let given = given[identity] { return given }
-    let key = ResultKey(identity: identity, pins: pins, until: until, mode: mode)
+    let key = ResultKey(identity: identity, pins: pins, until: until, mode: mode, reader: reader)
     if let result = results.value[key] { return result }
     let running = ActiveKey(result: key, selection: selection)
     guard !active.value.contains(running) else {
@@ -389,7 +393,11 @@ struct Evaluation {
     var point = [Double]()
     point.reserveCapacity(table.inputs.count)
     for name in table.inputs { point.append(try tableInput(table, name: name, pins: pins)) }
-    return try table.lookup(point, mode: mode)
+    guard reader == .equation, let equation = table.equation else {
+      if reader == .equation, !table.inputs.isEmpty { readings.value.uncovered.insert(table.key) }
+      return try table.lookup(point, mode: mode)
+    }
+    return try equationValue(table, equation: equation, point: point)
   }
 
   private func tableInput(_ table: PackageTable, name: String, pins: Pins) throws(Refusal) -> Double
@@ -597,11 +605,12 @@ struct Evaluation {
 
   private func check(_ limit: PackageLimit) throws(Refusal) {
     guard let bounds = limit.bounds else { return }
-    let value = try variable(bounds, pins: [:])
+    let checking = byLookup
+    let value = try checking.variable(bounds, pins: [:])
     let bound: Double
     switch limit.value {
       case .number(let number): bound = number
-      case .identity(let identity): bound = try self.value(identity)
+      case .identity(let identity): bound = try checking.value(identity)
     }
     if limit.isWithin(value, limit: bound) { return }
     var unless = ""
@@ -755,6 +764,17 @@ struct Evaluation {
     if driver.cumulative, let origin { value -= try origin.variable(driver.variable, pins: pins) }
     guard driver.isWithin(value) else {
       let side: Refusal.Side = driver.limits.0.map { value < $0 } ?? false ? .below : .above
+      if reader == .equation, driver.per != nil,
+        let worsens = Vocabulary.worsens(driver.variable, toward: side),
+        let limit = side == .below ? driver.limits.0 : driver.limits.1
+      {
+        guard worsens else {
+          readings.value.clampedCorrections[modifier.name] = side
+          return driver.amount(limit)
+        }
+        readings.value.corrections[modifier.name] = side
+        return driver.amount(value)
+      }
       throw Refusal(
         .outsideEnvelope(side),
         "\(modifier.name): the correction is published for \(driver.variable) \(driver.limitsText), not \(value.formatted)"
@@ -806,12 +826,13 @@ struct Evaluation {
   }
 }
 
-/// The key of a computed result: an identity, its pins, its last stage and the read mode.
+/// The key of a computed result: an identity, its pins, its last stage, and how tables are read.
 struct ResultKey: Hashable {
   let identity: String
   let pins: Pins
   let until: Int?
   let mode: ReadMode
+  let reader: TableReader
 }
 
 /// The key of a limit check already made.

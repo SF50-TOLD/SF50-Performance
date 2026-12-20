@@ -24,6 +24,34 @@ struct ConformanceTests {
     let failures = verifier.failures()
     #expect(failures.isEmpty, "\(failures.count) failures:\n\(failures.joined(separator: "\n"))")
   }
+
+  @Test("Every equation lies within its recorded error of its table", arguments: aircraft)
+  func equationErrors(aircraft: String) throws {
+    let directory = try #require(PackageDirectory.data).appending(path: aircraft)
+    let failures = try PackageVerifier(directory: directory).understatedEquations()
+    #expect(failures.isEmpty, "\(failures.count) failures:\n\(failures.joined(separator: "\n"))")
+  }
+
+  @Test("Equations extrapolate beyond their tables or refuse", arguments: aircraft)
+  func extrapolations(aircraft: String) throws {
+    let directory = try #require(PackageDirectory.data).appending(path: aircraft)
+    let found = try PackageVerifier(directory: directory).extrapolations()
+    if !found.notSwept.isEmpty {
+      Issue.record(
+        "\(found.notSwept.count) inputs print one value, so no read lies beyond them: \(found.notSwept.prefix(5))",
+        severity: .warning
+      )
+    }
+    #expect(
+      found.failures.isEmpty,
+      """
+      \(found.failures.count) of \(found.values + found.guarded) reads, of which \(found.clamped) \
+      were read short and \(found.guarded) refused; \(found.limited) more refused for a limit and \
+      \(found.unpublished) unpublished:
+      \(found.failures.prefix(40).joined(separator: "\n"))
+      """
+    )
+  }
 }
 
 /// Where the format 2 packages are read from: the `data` directory of the Data-Extraction checkout

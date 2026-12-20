@@ -9,6 +9,9 @@ struct PackageVerifier {
   private static let relativeEpsilon = 1e-9
   private static let examplesShown = 3
 
+  /// How many of the rows at a table's edge the extrapolation sweep reads beyond.
+  private static let extrapolationRows = 50
+
   let package: PerformancePackage
   let manifest: Manifest
 
@@ -34,10 +37,269 @@ struct PackageVerifier {
     }
   }
 
+  private static func excludes(_ test: Test, _ values: [String: Double]) -> Bool {
+    switch test {
+      case .anyOf(let terms): terms.allSatisfy { excludes($0, values) }
+      case .selected: false
+      case let .predicate(variable, comparison, value):
+        values[variable].map { !comparison.holds($0, value) } ?? false
+    }
+  }
+
+  private static func spread(_ rows: [[Double]]) -> [[Double]] {
+    let stride = max(1, rows.count / extrapolationRows)
+    return Swift.stride(from: 0, to: rows.count, by: stride).map { rows[$0] }
+  }
+
   /// Every failure of the declared checks.
   func failures() -> [String] {
     package.tables.flatMap { table in
       (manifest.tables[table.key]?.checks ?? []).flatMap { check in run(check, table: table) }
+    }
+  }
+
+  /// Every printed cell, and every cell a grid read takes for inputs between printed values, at which
+  /// a table's equation lies further from it than the table's `residuals.json` entry records, in each
+  /// configuration that reads the table.
+  func understatedEquations() -> [String] {
+    package.tables.filter { $0.equation != nil }.flatMap { table in
+      package.configurationsReading(table).flatMap { configuration in
+        failures("residuals", table: table, configuration: configuration) { () throws(Refusal) in
+          try understated(table, configuration: configuration)
+        }
+      }
+    }
+  }
+
+  /// Every equation-read table read one printed step beyond each edge of each input, from up to
+  /// ``extrapolationRows`` of the rows at that edge, and a printed span beyond the edge where each
+  /// input improves performance, all at once, with the inputs its identity needs beyond its own set
+  /// to neutral values: each read must give a finite value, refuse as outside the envelope or beyond
+  /// an operating limit, or find no table because the table's own `where` excludes the point; the
+  /// table's own equation may refuse only beyond an edge where an input doesn't improve performance;
+  /// and some read of each table must reach its equation, unless every read is beyond a limit. A
+  /// table with no input that prints a step is read at its printed rows instead.
+  func extrapolations() -> Extrapolations {
+    var result = Extrapolations()
+    let neutral = neutralInputs()
+    for table in package.tables where table.equation != nil {
+      let probes: [Probe]
+      do {
+        let swept = try extrapolatedPoints(table)
+        result.notSwept += swept.unswept.map { "\(table.key): \($0)" }
+        probes =
+          try swept.probes.isEmpty ? printedProbes(table) : swept.probes + improvingCorners(table)
+      } catch {
+        result.failures.append("\(table.key): \(error.message)")
+        continue
+      }
+      let equation = table.equation ?? table.key
+      for configuration in package.configurationsReading(table) {
+        var reached = false
+        var limited = 0
+        for probe in probes {
+          let place =
+            "\(table.key) in \(configuration) at \(PackageTable.cellText(table.inputs, probe.point))"
+          do {
+            let reading = try read(
+              table,
+              at: Dictionary(uniqueKeysWithValues: zip(table.inputs, probe.point)),
+              configuration: configuration,
+              neutral: neutral
+            )
+            reached = reached || reading.equations[table.key] != nil
+            if reading.value.isFinite || (reading.value.isInfinite && !table.unbounded.isEmpty) {
+              result.values += 1
+              if reading.equations.values.contains(where: { !$0.clamped.isEmpty }) {
+                result.clamped += 1
+              }
+            } else {
+              result.failures.append("\(place): \(reading.value)")
+            }
+          } catch  where error.kind.isOutsideEnvelope {
+            let ownEquation = error.message.contains(equation)
+            reached = reached || ownEquation
+            guard probe.mayRefuse || !ownEquation else {
+              result.failures.append("\(place): refused where it improves performance: \(error)")
+              continue
+            }
+            result.guarded += 1
+          } catch  where error.kind.isLimit {
+            limited += 1
+          } catch  where error.kind == .noData && excludes(table, probe.point) {
+            result.unpublished += 1
+          } catch {
+            result.failures.append("\(place): \(error.message)")
+          }
+        }
+        result.limited += limited
+        if !reached, limited < probes.count {
+          result.failures.append("\(table.key) in \(configuration): no read reached its equation")
+        }
+      }
+    }
+    return result
+  }
+
+  /// Whether the table's own `where` is false at the point, by a test of the table's own inputs.
+  private func excludes(_ table: PackageTable, _ point: [Double]) -> Bool {
+    let values = Dictionary(uniqueKeysWithValues: zip(table.inputs, point))
+    return table.where.contains { Self.excludes($0, values) }
+  }
+
+  /// A read of a table's identity at the inputs, which stand in for any the package produces itself,
+  /// supplying each other input it asks for from `neutral`.
+  private func read(
+    _ table: PackageTable,
+    at inputs: [String: Double],
+    configuration: String,
+    neutral: [String: Double]
+  ) throws(Refusal) -> Reading {
+    var inputs = inputs
+    while true {
+      do {
+        return try package.read(
+          table.identity,
+          inputs: inputs,
+          choices: table.conditions,
+          configuration: configuration,
+          modifiers: false,
+          given: inputs.filter { package.identities.contains($0.key) },
+          preference: .equationOnly
+        )
+      } catch  where error.kind == .invalid {
+        let quoted = error.message.split(separator: "\"")
+        guard error.message.hasPrefix("The calculation needs an input"), quoted.count > 1,
+          let value = neutral[String(quoted[1])], inputs[String(quoted[1])] == nil
+        else { throw error }
+        inputs[String(quoted[1])] = value
+      }
+    }
+  }
+
+  /// Values for the inputs a table doesn't itself give: ordinary conditions, and otherwise the middle
+  /// of the range the package prints the variable over.
+  private func neutralInputs() -> [String: Double] {
+    var ranges = [String: ClosedRange<Double>]()
+    for table in package.tables {
+      guard let rows = try? table.rows() else { continue }
+      for (index, name) in table.inputs.enumerated() where table.categorical[name] == nil {
+        let values = rows.map { $0.point[index] }
+        guard let low = values.min(), let high = values.max() else { continue }
+        ranges[name] =
+          min(
+            low,
+            ranges[name]?.lowerBound ?? low
+          )...max(
+            high,
+            ranges[name]?.upperBound ?? high
+          )
+      }
+    }
+    let middles = ranges.mapValues { ($0.lowerBound + $0.upperBound) / 2 }
+    let ordinary = [
+      "temperature": 15, "tailwind": 0, "headwind": 0, "slope": 0, "gust-factor": 0
+    ].mapValues(Double.init)
+    return middles.merging(ordinary) { $1 }
+  }
+
+  /// Points one printed step beyond each numeric input's least and greatest printed values, at up to
+  /// ``extrapolationRows`` of the rows printed there, and the inputs that print one value and so have
+  /// no step.
+  private func extrapolatedPoints(_ table: PackageTable) throws(Refusal)
+    -> (probes: [Probe], unswept: [String])
+  {
+    let rows = try table.rows().map(\.point)
+    let numeric = table.inputs.indices.filter { table.categorical[table.inputs[$0]] == nil }
+    let stepped = numeric.filter { index in Set(rows.map { $0[index] }).count > 1 }
+    let probes = stepped.flatMap { index -> [Probe] in
+      let values = Set(rows.map { $0[index] }).sorted()
+      let edges: [(Double, Double, Refusal.Side)] = [
+        (values[0], values[0] - (values[1] - values[0]), .below),
+        (values[values.count - 1], 2 * values[values.count - 1] - values[values.count - 2], .above)
+      ]
+      return edges.flatMap { edge, beyond, side in
+        Self.spread(rows.filter { $0[index] == edge }).map { row in
+          var point = row
+          point[index] = beyond
+          return Probe(point: point, sides: [table.inputs[index]: side])
+        }
+      }
+    }
+    let unswept = numeric.filter { !stepped.contains($0) }.map { table.inputs[$0] }
+    return (probes, unswept)
+  }
+
+  /// Reads at up to ``extrapolationRows`` of the table's printed rows.
+  private func printedProbes(_ table: PackageTable) throws(Refusal) -> [Probe] {
+    Self.spread(try table.rows().map(\.point)).map { Probe(point: $0, sides: [:]) }
+  }
+
+  /// The printed rows with every numeric input that has a side that improves performance moved a
+  /// printed span beyond its printed values on that side, with the side each lies beyond.
+  private func improvingCorners(_ table: PackageTable) throws(Refusal) -> [Probe] {
+    let rows = try table.rows().map(\.point)
+    func move(_ index: Int) -> (index: Int, beyond: Double, side: Refusal.Side)? {
+      let name = table.inputs[index]
+      let values = rows.map { $0[index] }
+      guard table.categorical[name] == nil, let first = values.min(), let last = values.max(),
+        first < last, let worsensAbove = Vocabulary.worsens(name, toward: .above)
+      else { return nil }
+      return worsensAbove ? (index, 2 * first - last, .below) : (index, 2 * last - first, .above)
+    }
+    let moves = table.inputs.indices.compactMap(move)
+    guard moves.count > 1 else { return [] }
+    let sides = Dictionary(uniqueKeysWithValues: moves.map { (table.inputs[$0.index], $0.side) })
+    let corners = Set(rows.map { row in moves.reduce(into: row) { $0[$1.index] = $1.beyond } })
+    return corners.map { Probe(point: $0, sides: sides) }
+  }
+
+  private func understated(_ table: PackageTable, configuration: String) throws(Refusal) -> [String]
+  {
+    guard let name = table.equation else { return [] }
+    let equation = try package.equation(name, configuration: configuration)
+    let residual = try package.residual(table)
+    var errors = [Double]()
+    for (point, printed) in try table.rows() {
+      let values = Dictionary(uniqueKeysWithValues: zip(table.inputs, point))
+      errors.append(try equation.value(values) - printed)
+    }
+    for point in try betweenCells(table) where !table.isBoolean {
+      guard let printed = try? table.lookup(point, mode: .grid) else { continue }
+      let gridded = try table.gridPoint(point)
+      guard try table.edgePoint(gridded) == gridded else { continue }
+      let values = Dictionary(uniqueKeysWithValues: zip(table.inputs, gridded))
+      errors.append(try equation.value(values) - printed)
+    }
+    let below = max(0, -(errors.min() ?? 0))
+    let above = max(0, errors.max() ?? 0)
+    var messages = [
+      ("below", below, residual.maxUnderprediction), ("above", above, residual.maxOverprediction)
+    ].compactMap { side, error, recorded in
+      Self.isBeyond(error, 0, tolerance: recorded)
+        ? "\(name) lies up to \(error) \(side) a printed cell, beyond the \(recorded) recorded"
+        : nil
+    }
+    let wrong = errors.filter { $0 != 0 }.count
+    if let misclassified = residual.misclassified, wrong > misclassified {
+      messages.append(
+        "\(name) misclassifies \(wrong) printed cells, beyond the \(misclassified) recorded"
+      )
+    }
+    return messages
+  }
+
+  /// Each printed row with every numeric input moved halfway toward the printed value below it.
+  private func betweenCells(_ table: PackageTable) throws(Refusal) -> [[Double]] {
+    let rows = try table.rows().map(\.point)
+    let axes = table.inputs.indices.map { index in Set(rows.map { $0[index] }).sorted() }
+    return rows.map { point in
+      point.indices.map { index in
+        guard table.categorical[table.inputs[index]] == nil,
+          let below = axes[index].last(where: { $0 < point[index] })
+        else { return point[index] }
+        return (below + point[index]) / 2
+      }
     }
   }
 
@@ -408,5 +670,54 @@ struct PackageVerifier {
       }
     }
     return messages
+  }
+
+  /// A point to read, and the inputs it lies beyond the printed values of, with the side of each.
+  private struct Probe {
+    var point: [Double]
+    var sides: [String: Refusal.Side]
+
+    /// Whether the table's equation may refuse here: beyond an edge where an input doesn't improve
+    /// performance.
+    var mayRefuse: Bool {
+      sides.contains { Vocabulary.worsens($0.key, toward: $0.value) != false }
+    }
+  }
+
+  /// What ``extrapolations()`` found.
+  struct Extrapolations {
+    var failures = [String]()
+
+    /// How many reads gave a value.
+    var values = 0
+
+    /// Of those, how many were read short of the input.
+    var clamped = 0
+
+    /// How many refused as outside the envelope, as a fit guard does.
+    var guarded = 0
+
+    /// How many refused as beyond an operating limit.
+    var limited = 0
+
+    /// How many refused because the table's own `where` excludes the point and no other table gives
+    /// the identity there.
+    var unpublished = 0
+
+    /// The numeric inputs, as `table: input`, that print one value, so that no read lies a step
+    /// beyond them.
+    var notSwept = [String]()
+  }
+}
+
+extension Refusal.Kind {
+  fileprivate var isOutsideEnvelope: Bool {
+    if case .outsideEnvelope = self { return true }
+    return false
+  }
+
+  fileprivate var isLimit: Bool {
+    if case .limit = self { return true }
+    return false
   }
 }

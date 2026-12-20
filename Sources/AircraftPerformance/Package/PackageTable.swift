@@ -15,6 +15,7 @@ final class PackageTable: Sendable {
   let document: String
   let path: String
   let identity: String
+  let quantity: String
   let inputs: [String]
   let conditions: VariationValues
   let hold: [String: String]
@@ -22,6 +23,7 @@ final class PackageTable: Sendable {
   let datum: String?
   let categorical: [String: [String]]
   let unbounded: [String: String]
+  let extrapolation: [String: (low: Double?, high: Double?)]
   let unit: String
   let status: DataStatus
   let equation: String?
@@ -37,6 +39,9 @@ final class PackageTable: Sendable {
   /// The table's key in the manifest, `<document>/<path>`.
   var key: String { "\(document)/\(path)" }
 
+  /// The table's key in `residuals.json`: its manifest key without the `.csv` extension.
+  var residualKey: String { key.hasSuffix(".csv") ? String(key.dropLast(4)) : key }
+
   init(root: URL, key: String, entry: Manifest.Table) throws(Refusal) {
     guard let slash = key.firstIndex(of: "/") else {
       throw Refusal(.invalidPackage, "Table key \(key) has no document")
@@ -44,6 +49,7 @@ final class PackageTable: Sendable {
     document = String(key[..<slash])
     path = String(key[key.index(after: slash)...])
     identity = entry.identity
+    quantity = entry.quantity
     inputs = entry.inputs.map(\.name)
     conditions = entry.conditions
     hold = entry.hold
@@ -53,6 +59,17 @@ final class PackageTable: Sendable {
       if let values = input.values { categorical[input.name] = values }
     }
     unbounded = entry.unbounded ?? [:]
+    var extrapolation = [String: (low: Double?, high: Double?)]()
+    for (input, range) in entry.extrapolation ?? [:] {
+      guard range.count == 2 else {
+        throw Refusal(
+          .invalidPackage,
+          "\(key) gives \(input) an extrapolation range without two bounds"
+        )
+      }
+      extrapolation[input] = (range[0], range[1])
+    }
+    self.extrapolation = extrapolation
     unit = entry.unit
     status = try DataStatus.decoding(entry.status)
     equation = entry.equation
@@ -89,6 +106,79 @@ final class PackageTable: Sendable {
   /// The table's value at the inputs, in CSV order.
   func lookup(_ point: [Double], mode: ReadMode) throws(Refusal) -> Double {
     try descend(try cells().tree, point: point, mode: mode, fixed: [])
+  }
+
+  /// The inputs where the lookup reads them: each moved to the printed edge its row holds it at,
+  /// and, between two rows whose edges differ, as far between their edges as the input lies between
+  /// the rows.
+  func heldPoint(_ point: [Double]) throws(Refusal) -> [Double] {
+    coordinates(try cells().tree, point: point, index: 0, place: held)
+  }
+
+  /// The nearest point within the printed cells: each input moved to the printed edge of its row, as
+  /// ``heldPoint(_:)`` places it, whether or not the table holds it there.
+  func edgePoint(_ point: [Double]) throws(Refusal) -> [Double] {
+    coordinates(try cells().tree, point: point, index: 0) { _, x, keys in
+      guard let first = keys.first, let last = keys.last else { return x }
+      return min(max(x, first), last)
+    }
+  }
+
+  /// The inputs where a grid lookup reads them, without the table's holds: each input between two
+  /// printed values of its row moved to the more conservative of them, and each beyond its row left
+  /// where it is, the inputs after it read along the row at that edge.
+  func gridPoint(_ point: [Double]) throws(Refusal) -> [Double] {
+    var node = try cells().tree
+    var gridded = point
+    for (index, name) in inputs.enumerated() {
+      guard case .branch(let keys, let children) = node, let first = keys.first,
+        let last = keys.last
+      else { break }
+      let x = point[index]
+      if categorical[name] == nil, first < x, x < last, children[x] == nil {
+        gridded[index] = try Self.conservative(name, x, keys: keys)
+      }
+      guard let child = children[min(max(gridded[index], first), last)] else { break }
+      node = child
+    }
+    return gridded
+  }
+
+  /// The printed value of an input next to `x` toward the inside of the table: the greatest printed
+  /// value below it when `side` is above, the least above it when `side` is below.
+  func printedValue(_ index: Int, inwardFrom x: Double, side: Refusal.Side) throws(Refusal)
+    -> Double?
+  {
+    let values = try cells().axes[index]
+    return side == .above ? values.last { $0 < x } : values.first { $0 > x }
+  }
+
+  /// The distance between an input's least and greatest printed values.
+  func printedSpan(_ index: Int) throws(Refusal) -> Double {
+    let values = try cells().axes[index]
+    guard let first = values.first, let last = values.last else { return 0 }
+    return last - first
+  }
+
+  /// Whether every printed value is above zero (1), below it (-1), or neither (0).
+  func printedSign() throws(Refusal) -> Double {
+    let values = try cells().rows.map(\.value)
+    if values.allSatisfy({ $0 > 0 }) { return 1 }
+    if values.allSatisfy({ $0 < 0 }) { return -1 }
+    return 0
+  }
+
+  /// Whether an input beyond the printed values on `side` reads as no limit.
+  func isUnlimited(input index: Int, beyond side: Refusal.Side) -> Bool {
+    guard let declared = unbounded[inputs[index]] else { return false }
+    return declared == "both" || (side == .below ? declared == "below" : declared == "above")
+  }
+
+  /// The bound beyond which the table's equation describes nothing that can happen along an input
+  /// on `side`, when the table declares one.
+  func extrapolationBound(input index: Int, side: Refusal.Side) -> Double? {
+    guard let range = extrapolation[inputs[index]] else { return nil }
+    return side == .below ? range.low : range.high
   }
 
   private func cells() throws(Refusal) -> Cells {
@@ -162,6 +252,29 @@ final class PackageTable: Sendable {
       return try towardNoLimit(below, above, name: name, x: x, fixed: fixed)
     }
     return below + (above - below) * (x - low) / (upper - low)
+  }
+
+  private func coordinates(
+    _ node: Node,
+    point: [Double],
+    index: Int,
+    place: (String, Double, [Double]) -> Double
+  ) -> [Double] {
+    guard case .branch(let keys, let children) = node, index < point.count else { return [] }
+    let name = inputs[index]
+    let isCategorical = categorical[name] != nil
+    let x = isCategorical ? point[index] : place(name, point[index], keys)
+    if let child = children[x] {
+      return [x] + coordinates(child, point: point, index: index + 1, place: place)
+    }
+    guard !isCategorical, let high = keys.firstIndex(where: { $0 > x }), high > 0,
+      let lowChild = children[keys[high - 1]], let highChild = children[keys[high]]
+    else { return [x] + point.dropFirst(index + 1) }
+    let low = keys[high - 1]
+    let fraction = (x - low) / (keys[high] - low)
+    let below = coordinates(lowChild, point: point, index: index + 1, place: place)
+    let above = coordinates(highChild, point: point, index: index + 1, place: place)
+    return [x] + zip(below, above).map { $0 + ($1 - $0) * fraction }
   }
 
   private func isUnlimited(_ name: String, _ x: Double, keys: [Double]) -> Bool {
@@ -238,6 +351,9 @@ final class PackageTable: Sendable {
     let values: [[Double]: Double]
     let tree: Node
 
+    /// Each input's distinct printed values, ascending.
+    let axes: [[Double]]
+
     init(table: PackageTable, text: String) throws(Refusal) {
       let lines = text.split(whereSeparator: \.isNewline).filter { !$0.isEmpty }
       guard let header = lines.first else {
@@ -272,6 +388,7 @@ final class PackageTable: Sendable {
       }
       self.rows = rows
       self.values = values
+      axes = table.inputs.indices.map { index in Set(rows.map { $0.point[index] }).sorted() }
       if table.inputs.isEmpty {
         guard let value = values[[]] else {
           throw Refusal(

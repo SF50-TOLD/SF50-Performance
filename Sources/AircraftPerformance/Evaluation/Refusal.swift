@@ -1,7 +1,7 @@
 /// Why a package gives no figure for a calculation.
 ///
-/// A package refuses rather than substitute, clamp or extrapolate: every refusal names the reason in
-/// ``message`` and classifies it in ``kind``.
+/// A package refuses rather than substitute a figure it doesn't give: every refusal names the reason
+/// in ``message`` and classifies it in ``kind``.
 public struct Refusal: Error, Hashable, Sendable, CustomStringConvertible {
   /// What kind of refusal this is.
   public let kind: Kind

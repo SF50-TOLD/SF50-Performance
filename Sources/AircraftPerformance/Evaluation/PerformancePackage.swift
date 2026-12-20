@@ -1,4 +1,5 @@
 public import Foundation
+import Synchronization
 
 /// A format 2 data package: one aircraft type's documents, configurations, variations and the
 /// declarations that compute its figures.
@@ -39,6 +40,8 @@ public final class PerformancePackage: Sendable {
   public let identities: Set<String>
 
   private let tablesByIdentity: [String: [PackageTable]]
+  let loadedEquations = Mutex<[String: PackageEquation]>([:])
+  let loadedResiduals = Mutex<[String: Residual]?>(nil)
 
   /// The package's configuration names.
   public var configurationNames: [String] { configurations.keys.sorted() }
@@ -306,7 +309,8 @@ public final class PerformancePackage: Sendable {
     mode: ReadMode,
     modifiers: Bool,
     embodied: Set<String>?,
-    given: [String: Double]
+    given: [String: Double],
+    reader: TableReader = .lookup
   ) throws(Refusal) -> Evaluation {
     try Self.refuseUndefined(inputs)
     try Self.refuseUndefined(given)
@@ -320,7 +324,8 @@ public final class PerformancePackage: Sendable {
       modifiers: modifiers,
       embodied: embodied,
       given: given,
-      choices: choices
+      choices: choices,
+      reader: reader
     )
   }
 

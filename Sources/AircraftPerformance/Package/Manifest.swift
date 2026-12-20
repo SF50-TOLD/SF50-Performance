@@ -62,6 +62,7 @@ struct Manifest: Decodable {
 
   struct Table: Decodable {
     let identity: String
+    let quantity: String
     let unit: String
     let inputs: [Input]
     let conditions: [String: String]
@@ -71,6 +72,7 @@ struct Manifest: Decodable {
     let equation: String?
     let hold: [String: String]
     let unbounded: [String: String]?
+    let extrapolation: [String: [Double?]]?
     let checks: [Check]
 
     struct Input: Decodable {
