@@ -24,15 +24,6 @@ public enum Contamination: Sendable, Hashable {
   /// Runway Condition Code (AC 91-79B) with landing distance factor
   case rwyCC(UInt8)
 
-  /// The shallowest and deepest contaminant depths the AFM’s water and slush tables tabulate.
-  ///
-  /// The tabular model answers between these depths and nowhere else: outside them the AFM gives
-  /// no distance, so the model reports the depth as offscale rather than reading it at the
-  /// nearest depth the tables do hold. The regression model, fitted to these same tables,
-  /// extrapolates past them.
-  public static let shallowestTabulatedDepth = Measurement(value: 0.125, unit: UnitLength.inches),
-    deepestTabulatedDepth = Measurement(value: 0.5, unit: UnitLength.inches)
-
   /// Raw type string for persistence.
   public var type: String {
     switch self {

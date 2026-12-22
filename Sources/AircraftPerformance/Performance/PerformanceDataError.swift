@@ -11,12 +11,6 @@ public enum PerformanceDataError: Error, LocalizedError {
   /// A data file is in the bundle but could not be read.
   case unreadableResource(path: String, underlying: any Error)
 
-  /// A regression equation names residuals the bundle does not carry.
-  case missingResiduals(table: String)
-
-  /// A data package has no configuration with a base manual and exactly a set of supplements.
-  case missingConfiguration(package: String, base: String, supplements: [String])
-
   /// A data package is in a format, or holds equations in a version, this package doesn't read.
   case unsupportedPackageFormat(package: String, format: String)
 
@@ -42,20 +36,6 @@ public enum PerformanceDataError: Error, LocalizedError {
           bundle: .module,
           comment:
             "Failure reason for bundled performance data. The arguments are a file path and the underlying error."
-        )
-      case .missingResiduals(let table):
-        String(
-          localized: "No residuals were found for the regression table “\(table)”.",
-          bundle: .module,
-          comment: "Failure reason for bundled performance data. The argument is a table name."
-        )
-      case let .missingConfiguration(package, base, supplements):
-        String(
-          localized:
-            "The “\(package)” data has no configuration of “\(base)” and supplements [\(supplements.joined(separator: ", "))].",
-          bundle: .module,
-          comment:
-            "Failure reason for bundled performance data. The arguments are a data package name, a base manual name and a list of supplement names."
         )
       case let .unsupportedPackageFormat(package, format):
         String(

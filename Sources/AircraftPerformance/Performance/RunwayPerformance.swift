@@ -39,26 +39,6 @@ public struct RunwayPerformance: Sendable {
     self.VREF = VREF
   }
 
-  /// Creates a takeoff result.
-  ///
-  /// - Parameter results: The calculated takeoff results.
-  public init(takeoff results: TakeoffResults) {
-    groundRun = results.takeoffRun
-    distance = results.takeoffDistance
-    climbGradient = results.takeoffClimbGradient
-    VREF = nil
-  }
-
-  /// Creates a landing result.
-  ///
-  /// - Parameter results: The calculated landing results.
-  public init(landing results: LandingResults) {
-    groundRun = results.landingRun
-    distance = results.landingDistance
-    climbGradient = nil
-    VREF = results.Vref
-  }
-
   /// Creates a result standing in for a calculation that threw.
   ///
   /// - Parameter operation: The leg that was being calculated, which decides which fields exist.

@@ -27,7 +27,7 @@ let package = Package(
     .target(
       name: "AircraftPerformance",
       dependencies: [.product(name: "MeasurementKit", package: "MeasurementKit")],
-      resources: [.process("Resources"), .copy("Data")],
+      resources: [.process("Resources")],
       swiftSettings: swiftSettings
     ),
     .testTarget(
