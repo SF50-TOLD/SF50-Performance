@@ -39,6 +39,9 @@ public final class PerformancePackage: Sendable {
   /// Every identity a table, modifier, combination or solution defines.
   public let identities: Set<String>
 
+  /// The identities whose tables answer yes or no, so that between printed values each is the lesser.
+  let yesOrNo: Set<String>
+
   private let tablesByIdentity: [String: [PackageTable]]
   let loadedEquations = Mutex<[String: PackageEquation]>([:])
   let loadedResiduals = Mutex<[String: Residual]?>(nil)
@@ -116,6 +119,7 @@ public final class PerformancePackage: Sendable {
       try PackageTable(root: root, key: key, entry: entry)
     }
     self.tables = tables
+    yesOrNo = Set(tables.filter(\.isBoolean).map(\.identity))
     tablesByIdentity = Dictionary(grouping: tables, by: \.identity)
     let modifiers = try manifest.modifiers.map { entry throws(Refusal) in try Modifier(entry) }
     self.modifiers = modifiers

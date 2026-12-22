@@ -92,6 +92,17 @@ struct Evaluation {
     )
   }
 
+  /// Refuses a stage that would decrease a limit table's no limit (positive infinity): the limit lies
+  /// beyond the printed values by an amount the manual doesn't give, so how far a decrease brings it
+  /// down isn't known.
+  private static func refuseDecreasingNoLimit(_ names: [String], start: Double) throws(Refusal) {
+    guard start == .infinity else { return }
+    throw Refusal(
+      .outsideEnvelope(.within),
+      "\(names.joined(separator: ", ")): the value corrected imposes no limit, beyond the printed values by an amount the manual doesn't give, so a decrease from it has no value"
+    )
+  }
+
   /// This calculation at other inputs, with fresh caches.
   func restarted(inputs: [String: Double]) -> Self {
     var copy = self
@@ -304,21 +315,33 @@ struct Evaluation {
     var read = Set<String>()
     var readFromNoTable = false
     for identity in combination.of {
-      if let document = try evaluation.document(identity, pins: pins) {
-        read.insert(document)
-      } else if !combined.contains(identity) {
-        readFromNoTable = true
-      }
+      let documents = try evaluation.documents(identity, pins: pins)
+      read.formUnion(documents)
+      if documents.isEmpty, !combined.contains(identity) { readFromNoTable = true }
     }
     return !readFromNoTable && read.isSubset(of: combination.documents)
   }
 
-  /// The document of the table an identity is read from under this selection.
-  func document(_ identity: String, pins: Pins) throws(Refusal) -> String? {
-    if let table = try table(identity, pins: pins) { return table.document }
+  /// The documents of the tables an identity is read from under this selection.
+  private func documents(_ identity: String, pins: Pins) throws(Refusal) -> Set<String> {
+    Set(try sources(identity, pins: pins).map(\.document))
+  }
+
+  /// The tables an identity is read from under this selection: within a band, those its ends read;
+  /// else its own table; else, for an identity modifiers produce, their target's; none for an identity
+  /// only a combination or a solution gives.
+  private func sources(_ identity: String, pins: Pins) throws(Refusal) -> [PackageTable] {
+    if let band = try band(identity, pins: pins) {
+      var tables = [PackageTable]()
+      for (end, pinned) in try ends(band, pins: pins) {
+        tables += try end.sources(identity, pins: pinned)
+      }
+      return tables
+    }
+    if let table = try table(identity, pins: pins) { return [table] }
     let targets = package.modifiers.filter { $0.produces == identity }.map(\.target)
-    guard !targets.isEmpty else { return nil }
-    return try document(try single(targets, identity: identity, in: targets), pins: pins)
+    guard !targets.isEmpty else { return [] }
+    return try sources(try single(targets, identity: identity, in: targets), pins: pins)
   }
 
   private func band(_ identity: String, pins: Pins) throws(Refusal) -> Interpolation? {
@@ -345,6 +368,13 @@ struct Evaluation {
     read: (Self, Pins) throws(Refusal) -> Double
   ) throws(Refusal) -> Double {
     let value = try variable(band.variable, pins: pins)
+    if package.yesOrNo.contains(band.identity) {
+      var lesser = Double.infinity
+      for (end, pinned) in try ends(band, pins: pins) {
+        lesser = min(lesser, try read(end, pinned))
+      }
+      return lesser
+    }
     if mode == .grid {
       let point = try PackageTable.conservative(
         band.variable,
@@ -354,10 +384,9 @@ struct Evaluation {
       let (evaluation, pinned) = try end(band, value: point, pins: pins)
       return try read(evaluation, pinned)
     }
-    let (lowEnd, lowPins) = try end(band, value: band.between.0, pins: pins)
-    let below = try read(lowEnd, lowPins)
-    let (highEnd, highPins) = try end(band, value: band.between.1, pins: pins)
-    let above = try read(highEnd, highPins)
+    let ends = try ends(band, pins: pins)
+    let below = try read(ends[0].0, ends[0].1)
+    let above = try read(ends[1].0, ends[1].1)
     if below.isInfinite || above.isInfinite {
       if below == above { return below }
       throw Refusal(
@@ -366,6 +395,13 @@ struct Evaluation {
       )
     }
     return band.interpolate(value, below: below, above: above)
+  }
+
+  /// This calculation at each of a band's printed values, lower first, as ``end(_:value:pins:)`` sets it.
+  private func ends(_ band: Interpolation, pins: Pins) throws(Refusal) -> [(Self, Pins)] {
+    let low = try end(band, value: band.between.0, pins: pins)
+    let high = try end(band, value: band.between.1, pins: pins)
+    return [low, high]
   }
 
   private func end(
@@ -719,8 +755,8 @@ struct Evaluation {
 
   private func fromDocuments(_ modifier: Modifier, pins: Pins) throws(Refusal) -> Bool {
     guard !modifier.documents.isEmpty else { return true }
-    guard let table = try table(modifier.targetIdentity, pins: pins) else { return false }
-    return modifier.documents.contains(table.document)
+    let documents = try documents(modifier.targetIdentity, pins: pins)
+    return !documents.isEmpty && documents.isSubset(of: modifier.documents)
   }
 
   private func stage(
@@ -751,6 +787,7 @@ struct Evaluation {
       }
       var product = 1.0
       for modifier in modifiers { product *= try modifierValue(modifier, pins: pins) }
+      if product < 1 { try Self.refuseDecreasingNoLimit(names, start: start) }
       return start * product
     }
     var shares = [Double]()
@@ -761,20 +798,24 @@ struct Evaluation {
     if shares.contains(where: { $0 < 0 }), try correctsDistance(modifiers[0], pins: pins) {
       try Self.refuseTakingWholeDistance(modifiers, shares: shares, start: start)
     }
-    var contributions = [Double]()
-    for (index, modifier) in modifiers.enumerated() where amounts[index] != 0 {
+    var contributions = [(name: String, amount: Double)]()
+    for (modifier, share) in zip(modifiers, shares) where share != 0 {
       contributions.append(
-        try contribution(modifier, share: shares[index], start: start, pins: pins, origin: origin)
+        (
+          modifier.name,
+          try contribution(modifier, share: share, start: start, pins: pins, origin: origin)
+        )
       )
     }
-    return start + compensatedSum(contributions)
+    let decreasing = contributions.filter { $0.amount < 0 }.map(\.name)
+    if !decreasing.isEmpty { try Self.refuseDecreasingNoLimit(decreasing, start: start) }
+    return start + compensatedSum(contributions.map(\.amount))
   }
 
   private func correctsDistance(_ modifier: Modifier, pins: Pins) throws(Refusal) -> Bool {
-    guard !modifier.correctsInput,
-      let table = try table(modifier.targetIdentity, pins: pins)
-    else { return false }
-    return Vocabulary.lengths.contains(table.unit)
+    guard !modifier.correctsInput else { return false }
+    let corrected = modifier.produces ?? modifier.targetIdentity
+    return try sources(corrected, pins: pins).contains { Vocabulary.lengths.contains($0.unit) }
   }
 
   private func share(_ modifier: Modifier, amount: Double, pins: Pins) throws(Refusal) -> Double {
