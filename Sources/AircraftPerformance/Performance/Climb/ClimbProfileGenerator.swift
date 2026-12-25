@@ -273,7 +273,8 @@ public enum ClimbProfileGenerator {
 
   /// The fitted equations stand behind a figure only inside the charts they were fitted to, and
   /// only where it is a climb: past either edge they extrapolate into gradients the AFM shows
-  /// going negative, or invent a climb where the AFM shows a descent. Both read as no answer.
+  /// going negative, or invent a climb where the AFM shows a descent. Off the charts reads as
+  /// offscale, and a descent as no answer.
   private struct RegressionSource: EquationSource {
     private let boundsChecker: BoundsChecker
     private let takeoffGradientEq: RegressionEquation
@@ -312,16 +313,24 @@ public enum ClimbProfileGenerator {
       return nominal > 0 ? gradient : .notAvailable
     }
 
+    /// The refusal for inputs outside the charts, or `nil` for inputs within them.
+    private static func refusal(for status: BoundsStatus) -> Value<Double>? {
+      switch status {
+        case .withinBounds: nil
+        case .belowMinimum: .offscaleLow(clamped: nil)
+        case .aboveMaximum: .offscaleHigh(clamped: nil)
+      }
+    }
+
     func takeoffClimbGradient(weight: Double, altitude: Double, temperature: Double)
       -> Value<Double>
     {
-      guard
-        boundsChecker.takeoffClimbBoundsStatus(
-          weight: weight,
-          altitude: altitude,
-          temperature: temperature
-        ) == .withinBounds
-      else { return .notAvailable }
+      let status = boundsChecker.takeoffClimbBoundsStatus(
+        weight: weight,
+        altitude: altitude,
+        temperature: temperature
+      )
+      if let refusal = Self.refusal(for: status) { return refusal }
       return Self.climbOnly(
         evaluate(takeoffGradientEq, weight: weight, altitude: altitude, temperature: temperature)
       )
@@ -341,14 +350,13 @@ public enum ClimbProfileGenerator {
       guard let obstacleGradientNormalEq = obstacleGradientEqs[false],
         let obstacleGradientEq = obstacleGradientEqs[iceContaminated]
       else { return .notAvailable }
-      guard
-        boundsChecker.obstacleClimbBoundsStatus(
-          weight: weight,
-          altitude: altitude,
-          temperature: temperature,
-          iceContaminated: iceContaminated
-        ) == .withinBounds
-      else { return .notAvailable }
+      let status = boundsChecker.obstacleClimbBoundsStatus(
+        weight: weight,
+        altitude: altitude,
+        temperature: temperature,
+        iceContaminated: iceContaminated
+      )
+      if let refusal = Self.refusal(for: status) { return refusal }
       let gradient =
         iceContaminated
         ? evaluateDelta(
@@ -373,15 +381,15 @@ public enum ClimbProfileGenerator {
       temperature: Double,
       iceContaminated: Bool
     ) -> Value<Double> {
-      guard
-        isWithinEnrouteCharts(
-          .gradient,
-          weight: weight,
-          altitude: altitude,
-          temperature: temperature,
-          iceContaminated: iceContaminated
-        )
-      else { return .notAvailable }
+      if let refusal = enrouteRefusal(
+        .gradient,
+        weight: weight,
+        altitude: altitude,
+        temperature: temperature,
+        iceContaminated: iceContaminated
+      ) {
+        return refusal
+      }
       guard let equation = enrouteGradientEqs[iceContaminated] else { return .notAvailable }
       return Self.climbOnly(
         evaluate(equation, weight: weight, altitude: altitude, temperature: temperature)
@@ -394,33 +402,35 @@ public enum ClimbProfileGenerator {
       temperature: Double,
       iceContaminated: Bool
     ) -> Value<Double> {
-      guard
-        isWithinEnrouteCharts(
-          .speed,
-          weight: weight,
-          altitude: altitude,
-          temperature: temperature,
-          iceContaminated: iceContaminated
-        )
-      else { return .notAvailable }
+      if let refusal = enrouteRefusal(
+        .speed,
+        weight: weight,
+        altitude: altitude,
+        temperature: temperature,
+        iceContaminated: iceContaminated
+      ) {
+        return refusal
+      }
       guard let equation = enrouteSpeedEqs[iceContaminated] else { return .notAvailable }
       return evaluate(equation, weight: weight, altitude: altitude, temperature: temperature)
     }
 
-    private func isWithinEnrouteCharts(
+    private func enrouteRefusal(
       _ quantity: BoundsChecker.EnrouteClimbQuantity,
       weight: Double,
       altitude: Double,
       temperature: Double,
       iceContaminated: Bool
-    ) -> Bool {
-      boundsChecker.enrouteClimbBoundsStatus(
-        for: quantity,
-        weight: weight,
-        altitude: altitude,
-        temperature: temperature,
-        iceContaminated: iceContaminated
-      ) == .withinBounds
+    ) -> Value<Double>? {
+      Self.refusal(
+        for: boundsChecker.enrouteClimbBoundsStatus(
+          for: quantity,
+          weight: weight,
+          altitude: altitude,
+          temperature: temperature,
+          iceContaminated: iceContaminated
+        )
+      )
     }
   }
 

@@ -313,6 +313,20 @@ struct ClimbProfileGeneratorTests {
     #expect(profile.gradient(at: 14_250, profile: .enrouteObstacle(antiIce: false)) == nil)
   }
 
+  @Test
+  func `regression names the side of the charts a temperature is off`() throws {
+    let profile = try ClimbProfileGenerator.generate(
+      windsAloft: [.init(altitudeFt: 0, temperatureC: 55, windDirectionDeg: 0, windSpeedKts: 0)],
+      weightLb: 5000,
+      aircraft: .sf50(.g1),
+      seaLevelPressureInHg: 29.92,
+      useRegressionModel: true
+    )
+    #expect(
+      profile.dataPoints[0].climbData(for: .takeoff).gradientFtPerNM == .offscaleHigh(clamped: nil)
+    )
+  }
+
   // MARK: - Reasonable values
 
   @Test
