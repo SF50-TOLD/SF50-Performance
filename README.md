@@ -3,33 +3,32 @@
 [![CI](https://github.com/SF50-TOLD/SF50-Performance/actions/workflows/ci.yml/badge.svg)](https://github.com/SF50-TOLD/SF50-Performance/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Takeoff, landing and climb performance models built from aircraft flight manuals, for the Cirrus
-SF50 Vision Jet, G1 through G3, and the Cirrus SR22 (without the G3 wing), with its Hartzell
-composite propeller and Tornado Alley turbonormalizing supplements. This is the engine behind the
-[SF50 TOLD](https://github.com/SF50-TOLD/iOS) app.
+Takeoff, landing and climb performance for airplanes, computed from the tables of their flight
+manuals. This is the engine behind the [SF50 TOLD](https://github.com/SF50-TOLD/iOS) app.
+
+**The library holds no aircraft data.** You add it, as [Aircraft data](#aircraft-data) explains.
 
 ## Disclaimer
 
-This package has not been approved by the FAA, Cirrus Aircraft, Hartzell Propeller or Tornado
-Alley Turbo as an official source of performance information. Always verify performance
-information with official sources. Use it for pre-flight planning only, never in the cockpit.
+This package has not been approved by the FAA, or by any manufacturer of aircraft, engines or
+propellers, as an official source of performance information. Always verify performance information
+with official sources. Use it for pre-flight planning only, never in the cockpit.
 
 ## Features
 
-- **Takeoff**: ground run, distance over a 50 ft obstacle, and Vx climb gradient and rate, with
-  the wind, slope and surface corrections broken out
-- **Landing**: VREF, ground run, distance from 50 ft, and the go-around climb gradient, on dry,
-  wet and contaminated runways (including AC 91-79B runway condition codes), or the balked
-  landing climb gradient and rate, as each manual gives them
-- **Climb**: time, fuel and distance to climb, rich or lean of peak, where the manual tabulates it
-- **Climb profiles**: gradient and rate by altitude for the takeoff, en route obstacle and en
-  route climb schedules, with and without ice protection, through a column of winds aloft
-- **Limits**: the maximum takeoff or landing weight, or the maximum temperature, a runway allows,
-  and the constraint that sets it
-- **Notes**: one function that checks a calculation against the AFM's limitations and the runway
-- **Models**: the tabular model interpolates the AFM tables and reports N/A outside them; the
-  regression model extrapolates and reports an uncertainty
-- Tables are read at pressure altitude, from field elevation and the altimeter setting
+- **Takeoff and landing**: ground run, distance over an obstacle or field length, speeds, climb and
+  limit weights, whichever the aircraft's manual gives, with each correction broken out
+- **Runway conditions**: wet and contaminated runways and runway condition codes, never using one
+  condition's figures for another
+- **Climb**: gradient, rate and speed through a column of winds aloft, and time, fuel and distance
+- **Limits**: the highest weight or temperature a runway allows, and what stops it going higher
+- **Notes**: every report says what was assumed, held, extrapolated, exceeded or missing
+- **Two readers**: the manual's printed tables, or equations fitted to them that state an
+  uncertainty
+- **Any figure in the data**: cruise, descent and the rest, one at a time
+
+Where a manual gives no figure, the library gives none and says why. Where a limit is exceeded, it
+gives the figure with a warning.
 
 ## Requirements
 
@@ -40,69 +39,84 @@ information with official sources. Use it for pre-flight planning only, never in
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", from: "2.0.0")
+  .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", from: "3.0.0")
 ]
 ```
 
-Then add `AircraftPerformance` to your target's dependencies.
+Then add the product `AircraftPerformance`, of the package `SF50-Performance`, to your target's
+dependencies.
+
+Coming from 2.x? The [change log](CHANGELOG.md) has a migration table.
 
 ## Usage
 
 ```swift
 import AircraftPerformance
+import Foundation
 
-let calculator = PerformanceCalculator(settings: .init(aircraft: .sf50(.g2Plus)))
-let conditions = Conditions(
-  windDirection: .init(value: 280, unit: .degrees),
-  windSpeed: .init(value: 12, unit: .knots),
-  temperature: .init(value: 18, unit: .celsius),
-  seaLevelPressure: .init(value: 30.02, unit: .inchesOfMercury)
-)
-let report = try calculator.takeoff(
-  conditions: conditions,
-  weight: .init(value: 5800, unit: .pounds),
-  runway: runway  // a RunwayInput
-)
-let notes = PerformanceNotes.takeoffNotes(
-  for: report,
-  inputs: .init(
-    settings: calculator.settings,
-    configuration: .init(weight: .init(value: 5800, unit: .pounds), flapSetting: .flaps50),
-    runway: runway,
-    conditions: conditions
+let catalog = try AircraftCatalog(directories: [dataDirectory])
+let aircraft = try Aircraft(package: catalog.package("commuter"), configuration: "afm")
+let calculator = PerformanceCalculator(aircraft: aircraft)
+
+let report = calculator.takeoff(
+  RunwayRequest(
+    conditions: Conditions(
+      windDirection: .init(value: 20, unit: .degrees),
+      windSpeed: .init(value: 10, unit: .knots),
+      temperature: .init(value: 25, unit: .celsius),
+      seaLevelPressure: .init(value: 30.02, unit: .inchesOfMercury)
+    ),
+    loadout: Loadout(weight: .init(value: 2500, unit: .pounds)),
+    runway: runway  // a RunwayInput
   )
 )
+
+print(report.results.takeoffRun.value)
+for note in report.notes {
+  print(note.severity, note.message())
+}
 ```
 
-Every figure is a `Value`: a definite value, a value with uncertainty, or the reason there is
-none (offscale, not available, not authorized). Pass the reason on rather than substituting a
-figure.
+Every figure's `value` is a `Value`: a number, a number with its uncertainty, or the reason there is
+none. Pass the reason on rather than putting another figure in its place, and show each report's
+warnings beside its figures.
 
-## AFM data
+An uncertainty is one standard deviation, not a confidence interval or a safety margin.
 
-The tables in `Sources/AircraftPerformance/Data` are digitized from the Cirrus SF50 Airplane Flight
-Manual, the Cirrus SR22 Pilot's Operating Handbook, and their supplements, which are copyright
-their publishers. The regression equations and residuals are fitted to those tables. They are
-included so that the models can be checked against the manuals; they are not a substitute for
-them.
+## Aircraft data
 
-Each aircraft's data is a data package published by
-[Data-Extraction](https://github.com/SF50-TOLD/Data-Extraction) (format described in its
-`docs/data-package.md`) and mirrored unchanged into `Data/<aircraft>/`. Its `manifest.json`
-records the generator version and each source document, and each document directory's
-`source.json` records the PDF it was extracted from.
+From version 3.0.0 this library contains no performance data. The separate package
+[AircraftData](https://github.com/SF50-TOLD/AircraftData) has data for 58 aircraft types, extracted
+from their flight manuals. Its README shows how to add only the aircraft you need. You can also
+supply packages of your own.
 
-To refresh the data, check out Data-Extraction beside this repository (or set
-`DATA_EXTRACTION_DIR`), then run:
+A data package is a directory named for its aircraft type's id:
 
-```sh
-script/update-data          # mirror every package, deleting files a package no longer has
-script/update-data --check  # change nothing; exit non-zero if any package is out of date
+```text
+commuter/
+  manifest.json                  what the package contains, and how its parts combine
+  residuals.json                 how far each equation lies from its table
+  afm/                           one directory for each manual
+    takeoff/ground-roll.csv      one printed table: a column for each input, then the value
+    regressions/ground-roll.json an equation fitted to a table, by configuration
 ```
 
-Review the diff and commit it. Run `script/update-data --check` before tagging a release.
+The manifest describes the manuals and the configurations they make up, the corrections, the choices
+a table depends on, the operating limits, and what the manual refuses. The library reads format 3 of
+the package, and refuses one that relies on a feature it doesn't know.
+
+`AircraftCatalog` takes directories, or the bundles of targets that hold packages as resources. The
+invented aircraft in
+[`Tests/AircraftPerformanceTests/Fixtures`](Tests/AircraftPerformanceTests/Fixtures) are small,
+complete examples.
+
+## Documentation
+
+The library has a DocC catalog that covers supplying data, choosing an airframe and its options,
+reading reports, notes and uncertainties, runway conditions, limits, limit searches and climb. In
+Xcode, choose Product > Build Documentation.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). The license covers this package's code, not the AFM content
-described above.
+MIT; see [LICENSE](LICENSE). The license covers this package's code. It grants nothing in any
+aircraft data you use with it.
