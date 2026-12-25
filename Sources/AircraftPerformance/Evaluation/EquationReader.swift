@@ -23,51 +23,71 @@ public enum TableReader: Sendable, Hashable {
   case equation
 }
 
-/// A figure and how its tables were read.
-public struct Reading: Sendable, Hashable {
-  /// The figure, in the unit its table declares.
-  public let value: Double
-
-  /// The reader that computed it.
-  public let reader: TableReader
-
-  /// The tables read by equation, by table key.
-  public let equations: [String: EquationReading]
-
-  /// The corrections applied beyond the limits they are published for, by modifier name and the side
-  /// of those limits the input lies on.
-  public let extrapolatedCorrections: [String: Refusal.Side]
-
-  /// The corrections whose input lies beyond their limits on the side that improves performance, and
-  /// which were applied at the limit instead, by modifier name and side.
-  public let clampedCorrections: [String: Refusal.Side]
-
-  /// The operating limits the figure was computed beyond, under ``LimitPolicy/warn``.
-  public let exceeded: [LimitExceedance]
-}
-
 /// One table read by its equation.
 public struct EquationReading: Sendable, Hashable {
   /// The equation's name.
   public let equation: String
 
-  /// The equation's typical error where it was read, as a root-mean-square.
-  public let rmse: Double
+  /// How uncertain the equation's value is where it was read, as one standard deviation in the
+  /// table's unit: its typical error at the printed values nearest there, and beyond the printed
+  /// values also what that error grows by with distance, where the package says how it does.
+  ///
+  /// About a third of true values lie further than this from the equation's, and some much further.
+  ///
+  /// Of a segment that read the equation at both its ends, it is the greater of theirs.
+  public let uncertainty: Double
 
   /// Each input beyond the table's printed values, by the side it lies on: the equation was
-  /// extrapolated along it.
+  /// extrapolated along it, but for one of ``clamped`` held at the printed edge. For a segment, that
+  /// is the side its start lies on where its ends are beyond either side.
   public let extrapolated: [String: Refusal.Side]
 
-  /// Each input the equation was read short of, by the side it lies on. Beyond the bound the table
-  /// declares, or beyond where the equation stops describing the table, on the side of the input that
-  /// improves performance, the equation is read at that point instead, so the figure is conservative.
-  public let clamped: [String: Refusal.Side]
+  /// The inputs of ``extrapolated`` that the equation was read beyond the printed values of, each
+  /// with the printed value it was read beyond.
+  let readBeyond: [Refusal.OutsideInput]
+
+  /// Each input the equation was read short of, and where it was read. On the side of an input that
+  /// improves performance, the equation is read at the bound the table declares instead of beyond it,
+  /// or where it declares none, no further than the equation describes the table, so the figure is
+  /// conservative.
+  public let clamped: [HeldInput]
 
   /// Whether the inputs lie within the printed values but on a cell the table leaves blank.
   public let atBlankCell: Bool
 
   /// Whether the equation was read where the table prints nothing.
   public var isOutsideData: Bool { atBlankCell || !extrapolated.isEmpty }
+
+  /// Those of ``clamped`` that the equation was read at the table's printed edge for, rather than
+  /// beyond it.
+  var clampedToEdge: Set<String> {
+    Set(clamped.map(\.variable.rawValue)).subtracting(readBeyond.map(\.variable))
+  }
+
+  /// This reading, with what lay beyond the table's printed values in another of the same table.
+  func joined(with other: Self) -> Self {
+    Self(
+      equation: equation,
+      uncertainty: max(uncertainty, other.uncertainty),
+      extrapolated: extrapolated.merging(other.extrapolated) { own, _ in own },
+      readBeyond: (readBeyond + other.readBeyond).uniqued(),
+      clamped: (clamped + other.clamped).uniqued(),
+      atBlankCell: atBlankCell || other.atBlankCell
+    )
+  }
+}
+
+/// A shift of one table's equation wherever a calculation reads it, to find how far a figure depends
+/// on it.
+struct EquationShift: Sendable, Hashable {
+  /// The table's key.
+  let table: String
+
+  /// Whether to shift it at a segment's start, rather than at its end or for a figure at one point.
+  let isAtStart: Bool
+
+  /// How far to shift it, in standard deviations of its value at each point it is read at.
+  var deviations = 1.0
 }
 
 /// What an evaluation read by equation, and the tables in its dataflow that name no equation.
@@ -76,117 +96,22 @@ struct EquationReadings {
   var uncovered = Set<String>()
   var corrections = [String: Refusal.Side]()
   var clampedCorrections = [String: Refusal.Side]()
+
+  /// A shift of each equation read, by table.
+  func shifts(atStart isAtStart: Bool) -> [EquationShift] {
+    equations.keys.sorted().map { EquationShift(table: $0, isAtStart: isAtStart) }
+  }
+
+  /// Adds what another evaluation read.
+  mutating func merge(_ other: Self) {
+    equations.merge(other.equations) { $1 }
+    uncovered.formUnion(other.uncovered)
+    corrections.merge(other.corrections) { $1 }
+    clampedCorrections.merge(other.clampedCorrections) { $1 }
+  }
 }
 
 extension PerformancePackage {
-  private static func refuseUncovered(
-    _ identity: String,
-    _ readings: EquationReadings
-  ) throws(Refusal) {
-    if !readings.uncovered.isEmpty {
-      throw Refusal(
-        .noData,
-        "\(identity) reads \(readings.uncovered.sorted().joined(separator: ", ")), which name no equation"
-      )
-    }
-    if readings.equations.isEmpty {
-      throw Refusal(.noData, "\(identity) reads no table that names an equation")
-    }
-  }
-
-  /// Computes an identity, reading its tables as `preference` says.
-  ///
-  /// A table read by its equation is evaluated at the inputs as given, not held as its lookup holds
-  /// them; in ``ReadMode/grid``, an input within its printed values is read at the more conservative
-  /// printed value, as the lookup reads it. Beyond its printed values the equation is extrapolated up
-  /// to the bounds the table declares. It stops where the equation clearly stops describing the
-  /// table: where its sign differs from every printed value, or where it turns against the direction
-  /// the table runs in at its edge, followed step by step along each input alone and then along each
-  /// as it joins the inputs beyond the table before it, those on the side that worsens performance
-  /// first. On the side of an input that improves performance, the equation is read at that point or
-  /// bound instead, or at the table's edge where the input's joining the others turns it; on the side
-  /// that worsens it, or for an input with no worse side, the figure is refused. A correction that
-  /// scales with its input is likewise applied beyond the limits it is published for on the side that
-  /// worsens performance, and at its limit on the side that improves it; one published only at a
-  /// value, as a fixed amount over a range, or for an input with no worse side, is not. Limits are
-  /// checked by lookup, whatever the reader.
-  ///
-  /// - Parameters:
-  ///   - preference: The reader to use.
-  ///   - limits: Whether a figure beyond an operating limit is refused or given with the limit
-  ///     recorded. Either way, a figure that ``TableReaderPreference/lookup`` or
-  ///     ``TableReaderPreference/preferEquation`` can't give for want of data beyond a limit is
-  ///     refused for the limit, and ``TableReaderPreference/equationOnly`` refuses it with the reason
-  ///     it gives none by equation.
-  ///   - The other parameters are those of ``evaluate(_:inputs:choices:configuration:mode:modifiers:embodied:given:)``.
-  /// - Throws: A ``Refusal`` naming why the package gives no figure, or, for
-  ///   ``TableReaderPreference/equationOnly``, why it gives none by equation.
-  public func read(
-    _ identity: String,
-    inputs: [String: Double],
-    choices: [String: String] = [:],
-    configuration: String? = nil,
-    mode: ReadMode = .interpolate,
-    modifiers: Bool = true,
-    embodied: Set<String>? = nil,
-    given: [String: Double] = [:],
-    preference: TableReaderPreference,
-    limits: LimitPolicy = .warn
-  ) throws(Refusal) -> Reading {
-    func evaluation(_ reader: TableReader) throws(Refusal) -> Evaluation {
-      try self.evaluation(
-        inputs: inputs,
-        choices: choices,
-        configuration: configuration,
-        mode: mode,
-        modifiers: modifiers,
-        embodied: embodied,
-        given: given,
-        reader: reader,
-        limits: limits
-      )
-    }
-    func byLookup() throws(Refusal) -> Reading {
-      let byLookup = try evaluation(.lookup)
-      let value: Double
-      do {
-        value = try byLookup.value(identity)
-      } catch {
-        throw byLookup.refusal(replacing: error)
-      }
-      return Reading(
-        value: value,
-        reader: .lookup,
-        equations: [:],
-        extrapolatedCorrections: [:],
-        clampedCorrections: [:],
-        exceeded: byLookup.exceeded.value.map(\.limit)
-      )
-    }
-    guard preference != .lookup else { return try byLookup() }
-    let byEquation = try evaluation(.equation)
-    let value: Double
-    do {
-      value = try byEquation.value(identity)
-    } catch let error where preference == .preferEquation && error.isWantOfData {
-      return try byLookup()
-    }
-    let readings = byEquation.readings.value
-    if preference == .equationOnly {
-      try Self.refuseUncovered(identity, readings)
-    } else if readings.equations.isEmpty {
-      return try byLookup()
-    }
-    return Reading(
-      value: value,
-      reader: .equation,
-      equations: readings.equations,
-      extrapolatedCorrections: readings.corrections,
-      clampedCorrections: readings.clampedCorrections,
-      exceeded: byEquation.exceeded.value.map(\.limit)
-    )
-  }
-
   /// A configuration's equation, read when first used.
   func equation(_ name: String, configuration: String) throws(Refusal) -> PackageEquation {
     let key = "\(configuration)/\(name)"
@@ -215,6 +140,12 @@ extension PerformancePackage {
         loaded = try JSONDecoder().decode([String: Residual].self, from: Data(contentsOf: url))
       } catch {
         throw Refusal(.invalidPackage, "residuals.json can't be read: \(error)")
+      }
+      if uncertaintyExponent == nil, loaded.values.contains(where: { $0.growth != nil }) {
+        throw Refusal(
+          .invalidPackage,
+          "residuals.json says how an error grows, but the manifest gives no exponent for it"
+        )
       }
       residuals = loaded
       return loaded
@@ -303,10 +234,21 @@ extension Evaluation {
     )
   }
 
+  /// The input at `index`, whose `value` lies beyond the printed `edge` on `side`.
+  private static func outsideInput(
+    _ table: PackageTable,
+    input index: Int,
+    side: Refusal.Side,
+    value: Double,
+    edge: [Double]
+  ) -> Refusal.OutsideInput {
+    .init(variable: table.inputs[index], value: value, nearest: edge[index], side: side)
+  }
+
   /// Whether an input beyond its table on `side` is read short of its value rather than refused.
   private static func isClamped(_ table: PackageTable, input index: Int, side: Refusal.Side) -> Bool
   {
-    Vocabulary.worsens(table.inputs[index], toward: side) == false
+    table.conservative[table.inputs[index]]?.worsens(toward: side) == false
   }
 
   /// The bound the table declares that `x` lies beyond on `side`, which the input is read at; refuses
@@ -315,7 +257,8 @@ extension Evaluation {
     _ table: PackageTable,
     input index: Int,
     side: Refusal.Side,
-    beyond x: Double
+    beyond x: Double,
+    edge: [Double]
   ) throws(Refusal) -> Double? {
     guard let bound = table.extrapolationBound(input: index, side: side),
       side == .below ? x < bound : x > bound
@@ -323,7 +266,8 @@ extension Evaluation {
     guard isClamped(table, input: index, side: side) else {
       throw Refusal(
         .outsideEnvelope(side),
-        "\(table.key) describes nothing at \(table.inputs[index]) \(x.formatted), beyond \(bound.formatted)"
+        "\(table.key) describes nothing at \(table.inputs[index]) \(x.formatted), beyond \(bound.formatted)",
+        outsideInput: outsideInput(table, input: index, side: side, value: x, edge: edge)
       )
     }
     return bound
@@ -332,7 +276,7 @@ extension Evaluation {
   /// The furthest value of one input, from its value at the table's edge in `start` toward
   /// `target`, up to which the equation keeps the sign of every printed value and the direction the
   /// table runs in along it at `edge`, or `nil` when it keeps both all the way. Refuses instead,
-  /// saying `why`, unless the input improves performance there.
+  /// saying `why` and blaming `culprit`, unless the input improves performance there.
   ///
   /// The equation is checked at steps of a fixed share of the input's printed span, so where it stops
   /// doesn't depend on how far beyond it the input lies.
@@ -344,6 +288,7 @@ extension Evaluation {
     edge: [Double],
     from start: [Double],
     to target: Double,
+    blaming culprit: Refusal.OutsideInput?,
     why: () -> String
   ) throws(Refusal) -> Double? {
     let from = start[index]
@@ -362,7 +307,7 @@ extension Evaluation {
       defer { previous = current }
       guard turns(from: previous, to: current, sign: sign, direction: &direction) else { continue }
       guard isClamped(table, input: index, side: side) else {
-        throw Refusal(.outsideEnvelope(side), why())
+        throw Refusal(.outsideEnvelope(side), why(), outsideInput: culprit)
       }
       return reached
     }
@@ -388,13 +333,14 @@ extension Evaluation {
   }
 
   /// The point the equation is read at: `point`, reached from the table's edge by moving the inputs
-  /// beyond it one at a time, those on the side that worsens performance first. An input that
+  /// beyond it on sides the table bounds, together, and then the `others` one at a time, those on the
+  /// side that worsens performance first. An input that
   /// ``sensibleExtent(_:table:input:side:edge:from:to:why:)`` stops short of its value, with the
   /// inputs before it moved, is held at the edge.
   private static func combined(
     _ equation: PackageEquation,
     table: PackageTable,
-    outside: [Int: Refusal.Side],
+    others: [Int: Refusal.Side],
     edge: [Double],
     to point: [Double],
     clamped: inout [String: Refusal.Side]
@@ -402,9 +348,10 @@ extension Evaluation {
     func rank(_ input: (key: Int, value: Refusal.Side)) -> (Int, Int) {
       (isClamped(table, input: input.key, side: input.value) ? 1 : 0, input.key)
     }
-    var reached = edge
-    var moved = [String]()
-    for (index, side) in outside.sorted(by: { rank($0) < rank($1) }) {
+    var reached = point
+    for index in others.keys { reached[index] = edge[index] }
+    var moved = point.indices.filter { reached[$0] != edge[$0] }.map { table.inputs[$0] }
+    for (index, side) in others.sorted(by: { rank($0) < rank($1) }) {
       moved.append(table.inputs[index])
       let extent = try sensibleExtent(
         equation,
@@ -413,7 +360,9 @@ extension Evaluation {
         side: side,
         edge: edge,
         from: reached,
-        to: point[index]
+        to: point[index],
+        blaming: moved.count == 1
+          ? outsideInput(table, input: index, side: side, value: point[index], edge: edge) : nil
       ) {
         "\(equation.name) stops describing \(table.key) with \(moved.joined(separator: ", ")) beyond its printed data together, so it gives no figure at \(PackageTable.cellText(table.inputs, point))"
       }
@@ -448,27 +397,44 @@ extension Evaluation {
   }
 
   /// A table's value read by its equation `name` at `point`, extrapolated beyond its printed values
-  /// up to its bounds and as far as the equation keeps describing it. In grid mode, each input
-  /// within its printed values is read at the more conservative printed value, as a lookup reads it.
+  /// up to the bounds the table gives, which hold together, and on a side it gives none, as far as
+  /// the equation keeps describing it. In grid mode, each input within its printed values is read
+  /// at the more conservative printed value, as a lookup reads it. Beyond a side the table sets no
+  /// limit on, the value is the lookup's and there is no reading.
   func equationValue(
     _ table: PackageTable,
     equation name: String,
-    point given: [Double]
-  ) throws(Refusal) -> Double {
+    point given: [Double],
+    uncorrected: [String: Double] = [:]
+  ) throws(Refusal) -> (value: Double, reading: EquationReading?) {
     let requested = mode == .grid && !table.isBoolean ? try table.gridPoint(given) : given
     let edge = try table.edgePoint(requested)
     let outside = Self.sides(of: requested, beyond: edge)
     if outside.contains(where: { table.isUnlimited(input: $0.key, beyond: $0.value) }) {
-      return try table.lookup(given, mode: mode)
+      let value = try table.lookup(given, mode: mode)
+      try record(held: given, of: table, uncorrected: uncorrected)
+      return (value, nil)
     }
     let equation = try package.equation(name, configuration: configuration)
     var point = requested
     var clamped = [String: Refusal.Side]()
-    for (index, side) in outside.sorted(by: { $0.key < $1.key }) {
-      if let bound = try Self.bound(table, input: index, side: side, beyond: point[index]) {
+    let bounded = outside.filter {
+      table.extrapolationBound(input: $0.key, side: $0.value) != nil
+    }
+    for (index, side) in bounded.sorted(by: { $0.key < $1.key }) {
+      if let bound = try Self.bound(
+        table,
+        input: index,
+        side: side,
+        beyond: point[index],
+        edge: edge
+      ) {
         point[index] = bound
         clamped[table.inputs[index]] = side
       }
+    }
+    let others = outside.filter { bounded[$0.key] == nil }
+    for (index, side) in others.sorted(by: { $0.key < $1.key }) {
       if let extent = try Self.sensibleExtent(
         equation,
         table: table,
@@ -477,6 +443,13 @@ extension Evaluation {
         edge: edge,
         from: edge,
         to: point[index],
+        blaming: Self.outsideInput(
+          table,
+          input: index,
+          side: side,
+          value: point[index],
+          edge: edge
+        ),
         why: {
           "\(equation.name) stops describing \(table.key) along \(table.inputs[index]) beyond its printed \(edge[index].formatted), so it gives no figure at \(point[index].formatted)"
         }
@@ -488,7 +461,7 @@ extension Evaluation {
     point = try Self.combined(
       equation,
       table: table,
-      outside: outside,
+      others: others,
       edge: edge,
       to: point,
       clamped: &clamped
@@ -502,16 +475,53 @@ extension Evaluation {
         side: outside.min { $0.key < $1.key }?.value ?? .within
       )
     }
-    let residual = try package.residual(table)
-    readings.value.equations[table.key] = EquationReading(
+    let uncertainty = try package.residual(table).uncertainty(
+      at: point,
+      edge: clamped.isEmpty ? edge : try table.edgePoint(point),
+      of: table.inputs,
+      exponent: package.uncertaintyExponent
+    )
+    let reading = EquationReading(
       equation: name,
-      rmse: residual.rmse(at: Dictionary(uniqueKeysWithValues: zip(table.inputs, point))),
+      uncertainty: uncertainty,
       extrapolated: Dictionary(
         uniqueKeysWithValues: outside.map { (table.inputs[$0.key], $0.value) }
       ),
-      clamped: clamped,
+      readBeyond: outside.filter { point[$0.key] != edge[$0.key] }
+        .sorted { $0.key < $1.key }
+        .map { index, side in
+          var input = Self.outsideInput(
+            table,
+            input: index,
+            side: side,
+            value: given[index],
+            edge: edge
+          )
+          input.given = uncorrected[input.variable]
+          return input
+        },
+      clamped: clamped.sorted { $0.key < $1.key }.compactMap { name, side in
+        table.inputs.firstIndex(of: name).map { index in
+          HeldInput(
+            table: table.key,
+            identity: Identity(rawValue: table.identity),
+            variable: Variable(rawValue: name),
+            value: given[index],
+            heldAt: point[index],
+            side: side,
+            given: uncorrected[name]
+          )
+        }
+      },
       atBlankCell: atBlankCell
     )
-    return value
+    readings.value.equations[table.key] = reading
+    return (value + deviations(of: table) * uncertainty, reading)
+  }
+
+  /// How many standard deviations to shift a table's equation by.
+  private func deviations(of table: PackageTable) -> Double {
+    guard let shift, shift.table == table.key, !table.isBoolean else { return 0 }
+    return shift.deviations
   }
 }

@@ -1,19 +1,29 @@
 public import Foundation
 
-/// The bundled AFM data could not be read.
+/// A data package can't be found or read.
 ///
-/// Every model reads its tables and equations from the package's own resources, so this error
-/// means the package was built or installed without them, or they were damaged.
+/// The library holds no data, so this is an error in the packages an ``AircraftCatalog`` was given:
+/// one is missing, damaged, or in a format this version of the library doesn't read.
 public enum PerformanceDataError: Error, LocalizedError {
-  /// A data file the models need is not in the bundle.
+  /// A file of a data package doesn't exist.
   case missingResource(path: String)
 
-  /// A data file is in the bundle but could not be read.
+  /// A file or directory of data exists but couldn't be read.
   case unreadableResource(path: String, underlying: any Error)
 
-  /// A data package is in a format, or holds equations in a version, this package doesn't read.
+  /// A data package is in a format, or holds equations in one, that the library doesn't read.
   case unsupportedPackageFormat(package: String, format: String)
 
+  /// A data package uses features the library doesn't implement.
+  case unsupportedPackageFeatures(package: String, features: [String])
+
+  /// No source holds a package for the aircraft type.
+  case notBundled(aircraft: String, available: [String])
+
+  /// Two places hold a package for one aircraft type.
+  case duplicatePackage(aircraft: String, locations: [String])
+
+  /// That data couldn't be loaded.
   public var errorDescription: String? {
     String(
       localized: "Performance data couldn’t be loaded.",
@@ -22,6 +32,7 @@ public enum PerformanceDataError: Error, LocalizedError {
     )
   }
 
+  /// What is wrong, and with which package or file.
   public var failureReason: String? {
     switch self {
       case .missingResource(let path):
@@ -43,6 +54,30 @@ public enum PerformanceDataError: Error, LocalizedError {
           bundle: .module,
           comment:
             "Failure reason for bundled performance data. The arguments are a data package name and its format."
+        )
+      case let .unsupportedPackageFeatures(package, features):
+        String(
+          localized:
+            "The “\(package)” data uses unsupported features (\(features.joined(separator: ", "))).",
+          bundle: .module,
+          comment:
+            "Failure reason for bundled performance data. The arguments are a data package name and a list of feature identifiers."
+        )
+      case let .notBundled(aircraft, available):
+        String(
+          localized:
+            "There’s no data for “\(aircraft)”. There is data for: \(available.joined(separator: ", ")).",
+          bundle: .module,
+          comment:
+            "Failure reason for performance data. The arguments are an aircraft type identifier and a list of those that have data."
+        )
+      case let .duplicatePackage(aircraft, locations):
+        String(
+          localized:
+            "The data for “\(aircraft)” is in more than one place: \(locations.joined(separator: ", ")).",
+          bundle: .module,
+          comment:
+            "Failure reason for performance data. The arguments are an aircraft type identifier and a list of directory paths."
         )
     }
   }

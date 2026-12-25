@@ -6,9 +6,33 @@ typealias VariationValues = [String: String]
 /// Variable values that override both the user's inputs and produced identities.
 typealias Pins = [String: Double]
 
+/// The values each variation axis holds: one, or several on an axis that allows them. An unset axis
+/// isn't named.
+typealias ResolvedSelection = [String: Set<String>]
+
+extension ResolvedSelection {
+  /// The axes and their values in order, for a message.
+  var listed: String {
+    sorted { $0.key < $1.key }
+      .map { "\($0.key)=\($0.value.sorted().joined(separator: "+"))" }
+      .joined(separator: ", ")
+  }
+
+  /// Whether an axis holds a value.
+  func holds(_ value: String, on axis: String) -> Bool {
+    self[axis]?.contains(value) == true
+  }
+
+  /// The value of an axis that holds exactly one.
+  func onlyValue(on axis: String) -> String? {
+    guard let values = self[axis], values.count == 1 else { return nil }
+    return values.first
+  }
+}
+
 /// Whether a selection has every value `conditions` names.
-func matches(_ conditions: VariationValues, _ selection: VariationValues) -> Bool {
-  conditions.allSatisfy { selection[$0.key] == $0.value }
+func matches(_ conditions: VariationValues, _ selection: ResolvedSelection) -> Bool {
+  conditions.allSatisfy { selection.holds($0.value, on: $0.key) }
 }
 
 /// How far a table, modifier, combination, interpolation or solution can be relied on.
@@ -29,49 +53,9 @@ public enum DataStatus: String, Sendable, Hashable, Codable, CaseIterable {
   case approximate
   /// Printed on a page the manual's revision log lists as replaced.
   case superseded
-}
 
-/// One axis of alternatives: flaps, runway surface, equipment.
-struct Variation: Sendable {
-  let name: String
-  let isEquipment: Bool
-  let baseline: String?
-  let description: String
-  let values: [String: Value]
-
-  init(name: String, entry: Manifest.Variation, selectingUnextracted: Bool = false) {
-    self.name = name
-    isEquipment = entry.kind == "equipment"
-    baseline = entry.baseline
-    description = entry.description
-    values = entry.values.reduce(into: [:]) { values, element in
-      values[element.key] = Value(
-        name: element.key,
-        label: element.value.label,
-        implies: element.value.implies,
-        unsupported: element.value.unsupported,
-        unextracted: selectingUnextracted ? nil : element.value.unextracted
-      )
-    }
-  }
-
-  func value(_ name: String) throws(Refusal) -> Value {
-    guard let value = values[name] else {
-      throw Refusal(
-        .unknownSelection,
-        "\(self.name) has no value \(name.debugDescription); choose from \(values.keys.sorted())"
-      )
-    }
-    return value
-  }
-
-  struct Value: Sendable {
-    let name: String
-    let label: String
-    let implies: VariationValues
-    let unsupported: String?
-    let unextracted: String?
-  }
+  /// Whether it says only which way the true figure may differ.
+  var isBound: Bool { self == .upperBound || self == .lowerBound }
 }
 
 /// A test a table, modifier, combination or limit needs to hold.
@@ -152,7 +136,7 @@ struct Driver: Sendable {
   let variable: String
   let per: Double?
   let pivot: Double
-  let side: String
+  let side: Side
   let clamp: (Double?, Double?)
   let rounding: RoundingMode
   let limits: (Double?, Double?)
@@ -179,7 +163,7 @@ struct Driver: Sendable {
     variable = entry.variable
     per = entry.per
     pivot = entry.pivot
-    side = entry.side
+    side = try Side(declared: entry.side, as: "side", by: "A driver of \(entry.variable)")
     clamp = (entry.clamp.first.flatMap(\.self), entry.clamp.dropFirst().first.flatMap(\.self))
     self.rounding = rounding
     limits = (entry.limits.first.flatMap(\.self), entry.limits.dropFirst().first.flatMap(\.self))
@@ -200,11 +184,18 @@ struct Driver: Sendable {
     (limits.0.map { value >= $0 } ?? true) && (limits.1.map { value <= $0 } ?? true)
   }
 
+  /// The input, where `value` lies beyond the limit on `side`.
+  func outsideInput(_ value: Double, side: Refusal.Side) -> Refusal.OutsideInput? {
+    (side == .below ? limits.0 : limits.1).map {
+      .init(variable: variable, value: value, nearest: $0, side: side)
+    }
+  }
+
   /// The amount the modifier's value is multiplied by, for an input value.
   func amount(_ value: Double) -> Double {
     guard let per else { return 1 }
     var offset = value - pivot
-    if (side == "above" && offset < 0) || (side == "below" && offset > 0) { return 0 }
+    if (side == .above && offset < 0) || (side == .below && offset > 0) { return 0 }
     if let low = clamp.0 { offset = max(offset, low) }
     if let high = clamp.1 { offset = min(offset, high) }
     return rounding.apply(offset / per)
@@ -216,6 +207,11 @@ struct Driver: Sendable {
     guard let (step, mode) = roundShare else { return share }
     let quotient = ((share / step) * Self.noiseScale).rounded(.toNearestOrEven) / Self.noiseScale
     return mode.apply(quotient) * step
+  }
+
+  /// The side of the pivot on which the input counts.
+  enum Side: String, Sendable {
+    case above, below, both
   }
 }
 
@@ -231,6 +227,10 @@ struct Modifier: Sendable {
   static let inputTarget = "input:"
 
   let name: String
+
+  /// Short text naming the correction to a user.
+  let label: String
+
   let target: String
   let operation: Operation
   let value: Manifest.Scalar
@@ -244,6 +244,9 @@ struct Modifier: Sendable {
   let status: DataStatus
   let documents: [String]
   let withDocuments: [String]
+
+  /// Whether it corrects each end of a segment before they are differenced.
+  let correctsEachEnd: Bool
 
   /// Whether the target is an input rather than a table's result.
   var correctsInput: Bool { target.hasPrefix(Self.inputTarget) }
@@ -260,6 +263,19 @@ struct Modifier: Sendable {
   var targetVariable: String? {
     guard correctsInput, let colon = target.lastIndex(of: ":") else { return nil }
     return String(target[target.index(after: colon)...])
+  }
+
+  /// Whether it only gives a result its status, multiplying it by 1.
+  var isMark: Bool {
+    guard operation == .scale, driver == nil, case .number(1) = value else { return false }
+    return true
+  }
+
+  /// Whether it replaces the running value with its value table's result in every calculation, as an
+  /// airspeed calibration read at the indicated airspeed does.
+  var alwaysReplaces: Bool {
+    operation == .replace && valueTable != nil && when.isEmpty && `where`.isEmpty
+      && documents.isEmpty && withDocuments.isEmpty
   }
 
   /// The identity whose result is the value, or nil for a constant.
@@ -279,6 +295,7 @@ struct Modifier: Sendable {
       )
     }
     name = entry.name
+    label = entry.label
     target = entry.target
     self.operation = operation
     value = entry.value
@@ -292,6 +309,7 @@ struct Modifier: Sendable {
     status = try DataStatus.decoding(entry.status)
     documents = entry.documents
     withDocuments = entry.withDocuments ?? []
+    correctsEachEnd = entry.eachEnd ?? false
   }
 
   enum Operation: String, Sendable {
@@ -302,6 +320,10 @@ struct Modifier: Sendable {
 /// A result the manual defines from several identities.
 struct Combination: Sendable {
   let name: String
+
+  /// Short text naming the rule to a user.
+  let label: String
+
   let produces: String
   let of: [String]
   let rule: Rule
@@ -309,8 +331,15 @@ struct Combination: Sendable {
   let coefficient: Double
   let under: VariationValues
   let documents: [String]
+
+  /// The documents the configuration must include.
+  let withDocuments: [String]
+
   let when: VariationValues
   let `where`: [Test]
+
+  /// The result's unit, where it isn't the one the identities' units give.
+  let unit: String?
 
   /// Whether it combines the identity it produces, read under its `under` values.
   var readsOwnProduct: Bool { of.contains(produces) }
@@ -325,7 +354,14 @@ struct Combination: Sendable {
         "\(entry.name): a \(rule.rawValue) combines exactly two identities, not \(entry.of.count)"
       )
     }
+    if rule == .trueAirspeed, entry.of.count != 1 {
+      throw Refusal(
+        .invalidPackage,
+        "\(entry.name): a \(rule.rawValue) converts exactly one airspeed, not \(entry.of.count)"
+      )
+    }
     name = entry.name
+    label = entry.label
     produces = entry.produces
     of = entry.of
     self.rule = rule
@@ -333,8 +369,46 @@ struct Combination: Sendable {
     coefficient = entry.coefficient ?? 1
     under = entry.under ?? [:]
     documents = entry.documents ?? []
+    withDocuments = entry.withDocuments ?? []
     when = entry.when ?? [:]
     self.where = try Test.list(entry.where)
+    unit = entry.unit
+  }
+
+  /// The result's unit for the operands' units, in `of` order, each nil where none is known: the one
+  /// declared, else the one operands summed, subtracted or compared share, a product's one unit other
+  /// than `1`, `1` for a ratio of like units, `ktas` for a true airspeed, and none for any other
+  /// product or ratio.
+  func resultUnit(_ units: [String?]) throws(Refusal) -> String? {
+    let inferred: String?
+    switch rule {
+      case .product:
+        let dimensioned = units.filter { $0 != Vocabulary.dimensionless }
+        inferred =
+          dimensioned.count > 1 ? nil : dimensioned.first ?? Vocabulary.dimensionless
+      case .ratio:
+        inferred =
+          Set(units).count == 1 && !units.contains(nil) ? Vocabulary.dimensionless : nil
+      case .trueAirspeed:
+        let other = Set(units.compactMap(\.self)).subtracting([Vocabulary.calibrated]).sorted()
+        guard other.isEmpty else {
+          throw Refusal(
+            .invalid,
+            "\(name): it converts an airspeed in \(Vocabulary.calibrated), not \(other.joined(separator: " and "))"
+          )
+        }
+        inferred = Vocabulary.trueAirspeed
+      case .min, .max, .sum, .difference:
+        let known = Set(units.compactMap(\.self)).sorted()
+        guard known.count <= 1 else {
+          throw Refusal(
+            .invalid,
+            "\(name): its operands are in different units, \(known.joined(separator: " and ")), so it has no value"
+          )
+        }
+        inferred = known.first
+    }
+    return unit ?? inferred
   }
 
   /// The rule's result for the identities' values, in `of` order, times the coefficient.
@@ -354,12 +428,18 @@ struct Combination: Sendable {
           throw Refusal(.invalid, "\(name): \(of[1]) is zero, so the ratio has no value")
         }
         result = values[0] / values[1]
+      case .trueAirspeed:
+        throw Refusal(.invalid, "\(name): a true airspeed needs an altitude and a temperature")
     }
     return coefficient * result
   }
 
   enum Rule: String, Sendable {
     case min, max, sum, difference, product, ratio
+    case trueAirspeed = "true-airspeed"
+
+    /// The variables it reads beside its operands.
+    var inputs: [String] { self == .trueAirspeed ? ["altitude", "temperature"] : [] }
 
     /// Whether it combines exactly two identities, the first less or over the second.
     var isPairwise: Bool { self == .difference || self == .ratio }
@@ -416,6 +496,21 @@ struct Solution: Sendable {
   let when: VariationValues
   let status: DataStatus
 
+  /// Whether the identity is solved with its modifiers applied.
+  let modifiers: Bool
+
+  /// How the identity runs as the variable rises.
+  let direction: Manifest.Solution.Direction
+
+  /// Whether the variable is solved no higher than the maximum limits on it.
+  let isCapped: Bool
+
+  /// Inputs pinned to an identity's value at each trial.
+  let binds: [String: String]
+
+  /// Values of the variable at which the identity is read besides its printed ones.
+  let samples: [Double]
+
   init(_ entry: Manifest.Solution) throws(Refusal) {
     guard entry.between.count == 2 else {
       throw Refusal(.invalidPackage, "\(entry.name): between must give two values")
@@ -428,50 +523,41 @@ struct Solution: Sendable {
     between = (entry.between[0], entry.between[1])
     when = entry.when
     status = try DataStatus.decoding(entry.status)
+    modifiers = entry.modifiers ?? false
+    direction = entry.direction ?? .rising
+    isCapped = entry.capped ?? false
+    binds = entry.binds ?? [:]
+    samples = entry.samples ?? []
   }
 }
 
-/// An operating limit a configuration records.
-struct PackageLimit: Sendable {
-  let name: String
-  let value: Manifest.Scalar
-  let unit: String
-  let conditions: VariationValues
-  let bounds: String?
-  let side: String?
-  let identities: [String]
-  let `where`: [Test]
-  let requires: Set<String>
-  let excludes: Set<String>
-  let sources: [String]
-  let ifGiven: Bool
+extension Solution {
+  /// How much of the larger magnitude, or of 1, a value may fall short of the one before it and
+  /// still count as level with it.
+  private static let reversalNoise = 1e-9
 
-  /// Every modification id it is conditioned on.
-  var modifications: Set<String> { requires.union(excludes) }
+  /// The sign of the change in the identity less the target as the variable rises.
+  var sign: Double { direction == .rising ? 1 : -1 }
 
-  init(_ entry: Manifest.Limit) throws(Refusal) {
-    name = entry.name
-    value = entry.value
-    unit = entry.unit
-    conditions = entry.conditions ?? [:]
-    bounds = entry.bounds
-    side = entry.side
-    identities = entry.identities ?? []
-    self.where = try Test.list(entry.where)
-    requires = Set(entry.requires ?? [])
-    excludes = Set(entry.excludes ?? [])
-    sources = entry.sources
-    ifGiven = entry.ifGiven ?? false
+  private static func isLevel(_ a: Double, _ b: Double) -> Bool {
+    guard a.isFinite, b.isFinite else { return a == b }
+    return abs(a - b) <= reversalNoise * max(abs(a), abs(b), 1)
   }
 
-  /// Whether the bounded variable's value is on the permitted side of the limit, inclusive.
-  func isWithin(_ value: Double, limit: Double) -> Bool {
-    side == "maximum" ? value <= limit : value >= limit
+  /// Whether a value of the identity less the target is within the target, or on it.
+  func isWithin(_ margin: Double) -> Bool { sign * margin <= 0 }
+
+  /// Whether the identity less the target runs against its direction from one value of the variable
+  /// to a greater one, by more than floating-point noise.
+  func reverses(from earlier: Double, to later: Double) -> Bool {
+    sign * later < sign * earlier && !Self.isLevel(earlier, later)
   }
 
-  /// Whether the airframe's embodied modifications are those the limit applies to.
-  func isEmbodied(_ modifications: Set<String>) -> Bool {
-    requires.isSubset(of: modifications) && excludes.isDisjoint(with: modifications)
+  /// The values of the variable the identity is first read at, ascending: the low end of its range,
+  /// each sample below `high`, and `high`.
+  func points(upTo high: Double) -> [Double] {
+    let low = between.0
+    return Set([low, high] + samples.filter { low < $0 && $0 < high }).sorted()
   }
 }
 
@@ -502,5 +588,17 @@ extension Double {
   var formatted: String {
     if isFinite, rounded() == self, abs(self) < 1e15 { return String(Int(self)) }
     return description
+  }
+
+  /// The number with so many decimals that its exact value lies nearest, or of two as near, the one
+  /// whose last digit is even.
+  func rounded(decimals: Int) -> Double {
+    let scale = pow(10, Double(decimals))
+    let scaled = self * scale
+    let excess = (-scaled).addingProduct(self, scale)
+    let isTie = abs(scaled - scaled.rounded(.towardZero)) == 0.5
+    let rule: FloatingPointRoundingRule =
+      isTie && excess != 0 ? (excess > 0 ? .up : .down) : .toNearestOrEven
+    return scaled.rounded(rule) / scale
   }
 }

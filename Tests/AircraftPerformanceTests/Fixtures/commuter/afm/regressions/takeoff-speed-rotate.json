@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "name": "takeoff-speed-rotate",
+  "description": "Fixture equation",
+  "type": "linear",
+  "variables": [
+    "weight"
+  ],
+  "uncertainty_key": "afm/takeoff/speed-rotate",
+  "equation": {
+    "slope": 0.01,
+    "intercept": 45.0
+  }
+}

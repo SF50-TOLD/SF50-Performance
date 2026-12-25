@@ -2,47 +2,50 @@ public import Foundation
 
 /// A value that may be definite, uncertain, or in an error state.
 ///
-/// ``Value`` represents calculated performance values that may have uncertainty bounds or may be
-/// unavailable due to various conditions.
-///
 /// ## Overview
 ///
-/// Performance calculations often produce results with uncertainty due to interpolation,
-/// extrapolation, or measurement error. This type encapsulates both the value and its
-/// uncertainty, while also representing error states like invalid inputs or offscale conditions.
+/// A figure read from equations fitted to a manual's tables is uncertain by how far those equations
+/// lie from the printed values, and more the further beyond the tables they are read. A value holds
+/// the figure with that uncertainty, or says why there is no figure.
 public enum Value<T> {
-  /// A definite value with no uncertainty.
+  /// A value given without an uncertainty: one interpolated between printed values, or one read by
+  /// equation whose uncertainty can't be found.
   case value(T)
 
   /**
    * A value with an associated uncertainty range.
    *
-   * The uncertainty represents one standard deviation (σ) from the central value.
+   * The uncertainty is one standard deviation (σ) in the value's unit. It is an estimate to show
+   * beside the value, not a bound on it: about a third of true values lie outside it, and some lie
+   * far outside. The errors aren't normally distributed, so twice the uncertainty holds fewer than
+   * the 95% of true values it would if they were. No limit or runway check allows for it.
    */
   case valueWithUncertainty(T, uncertainty: T)
 
-  /// The value is invalid due to invalid input parameters.
+  /// The figure can't be computed as asked: a choice or an input is missing, the choices contradict
+  /// each other, or the data can't be used.
   case invalid
 
-  /// The value is not available for the given conditions.
+  /// The manual gives no figure for what was asked.
   case notAvailable
 
-  /// The calculation is not authorized (e.g., missing required data).
+  /// The operation isn't allowed. No report of this library gives it: a figure beyond an operating
+  /// limit is still given, with a ``PerformanceNote``.
   case notAuthorized
 
   /**
-   * The required value exceeds the maximum valid range for the performance model.
+   * An input lies above the data, or where a table prints nothing.
    *
-   * `clamped` carries the figure the model substituted by holding the input at the top of its
-   * range, or `nil` where it had no figure to substitute.
+   * `clamped` is a figure read at the edge of the data instead, or nil where there is none. A
+   * ``ReportFigure`` always has nil: one read at the edge is given as a value, with a note.
    */
   case offscaleHigh(clamped: T?)
 
   /**
-   * The required value is below the minimum valid range for the performance model.
+   * An input lies below the data.
    *
-   * `clamped` carries the figure the model substituted by holding the input at the bottom of its
-   * range, or `nil` where it had no figure to substitute.
+   * `clamped` is a figure read at the edge of the data instead, or nil where there is none. A
+   * ``ReportFigure`` always has nil: one read at the edge is given as a value, with a note.
    */
   case offscaleLow(clamped: T?)
 
@@ -406,7 +409,8 @@ extension Value where T == Double {
   /// z-score multiplier for 99% confidence interval.
   private static var zScore99: Double { 2.58 }
 
-  /// Check if a value falls within the uncertainty bounds at the specified confidence level.
+  /// Check if a value falls within the uncertainty bounds at the specified confidence level, taking
+  /// the error as normally distributed.
   /// - Parameters:
   ///   - value: The value to test
   ///   - confidenceLevel: The confidence level (0.68 for 1σ, 0.95 for 2σ, etc.)

@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "name": "specific-range",
+  "description": "Fixture equation",
+  "type": "polynomial",
+  "variables": ["altitude"],
+  "uncertainty_key": "afm/cruise/specific-range",
+  "equation": {
+    "intercept": 4.0,
+    "terms": [{"coefficient": 0.0001, "powers": [1]}]
+  }
+}

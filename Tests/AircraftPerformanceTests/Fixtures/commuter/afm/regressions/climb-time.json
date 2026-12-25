@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "name": "climb-time",
+  "description": "Fixture equation",
+  "type": "piecewise",
+  "variables": [
+    "altitude"
+  ],
+  "uncertainty_key": "afm/climb/climb-time",
+  "equation": {
+    "breakpoints": [
+      {
+        "condition": {
+          "variable": "altitude",
+          "operator": "<=",
+          "value": 5000
+        },
+        "result": {
+          "type": "linear",
+          "slope": 0.0012,
+          "intercept": 0.0
+        }
+      },
+      {
+        "condition": {
+          "variable": "altitude",
+          "operator": ">",
+          "value": 5000
+        },
+        "result": {
+          "type": "linear",
+          "slope": 0.0016,
+          "intercept": -2.0
+        }
+      }
+    ]
+  }
+}

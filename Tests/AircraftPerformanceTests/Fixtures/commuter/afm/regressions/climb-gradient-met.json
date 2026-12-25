@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "name": "climb-gradient-met",
+  "description": "Fixture equation",
+  "type": "logistic",
+  "variables": [
+    "weight"
+  ],
+  "uncertainty_key": "afm/go-around/climb-gradient-met",
+  "equation": {
+    "normalization": {
+      "weight": {
+        "offset": 2500.0,
+        "scale": 500.0
+      }
+    },
+    "polynomial_degree": 1,
+    "intercept": 1.0,
+    "coefficients": [
+      {
+        "features": [
+          "w"
+        ],
+        "coefficient": -2.0
+      }
+    ],
+    "threshold": 0.5
+  }
+}

@@ -4,11 +4,11 @@ public import MeasurementKit
 /// An obstacle off the departure end of a runway.
 ///
 /// The climb gradient needed to clear it is measured from the point where the takeoff ends: the
-/// end of the takeoff distance, where the aircraft crosses the AFM's screen height. From there the
+/// end of the takeoff distance, where the aircraft crosses the screen height. From there the
 /// aircraft has to gain the obstacle's height above the screen over the ground that remains.
 public struct Obstacle: Sendable, Hashable {
-  /// The height above the runway at which the AFM takeoff distance ends: the G1 AFM (P/N
-  /// 31452-001, Section 5, Takeoff Distance) measures the total distance over a 50-foot obstacle.
+  /// The height above the runway at which ``climbRequirement(takeoffDistance:availableTakeoffRun:)``
+  /// takes a takeoff distance to end. A report allows for a package whose distances end at another.
   public static let screenHeight = Measurement(value: 50, unit: UnitLength.feet)
 
   /// The obstacle's height above the runway.

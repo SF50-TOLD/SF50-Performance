@@ -26,7 +26,10 @@ let package = Package(
   targets: [
     .target(
       name: "AircraftPerformance",
-      dependencies: [.product(name: "MeasurementKit", package: "MeasurementKit")],
+      dependencies: [
+        .product(name: "MeasurementKit", package: "MeasurementKit"),
+        .product(name: "RealModule", package: "swift-numerics")
+      ],
       resources: [.process("Resources")],
       swiftSettings: swiftSettings
     ),
@@ -36,6 +39,13 @@ let package = Package(
         "AircraftPerformance",
         .product(name: "MeasurementKit", package: "MeasurementKit"),
         .product(name: "RealModule", package: "swift-numerics")
+      ],
+      resources: [
+        .copy("Fixtures/commuter"),
+        .copy("Fixtures/jet"),
+        .copy("Fixtures/legacy"),
+        .copy("Fixtures/metric-twin"),
+        .copy("Fixtures/trainer")
       ],
       swiftSettings: swiftSettings
     )

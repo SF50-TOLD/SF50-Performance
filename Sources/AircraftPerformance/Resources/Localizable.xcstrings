@@ -37,6 +37,18 @@
       "comment": "Failure reason for bundled performance data. The argument is a file path.",
       "extractionState": "manual"
     },
+    "The data for “%@” is in more than one place: %@.": {
+      "comment": "Failure reason for performance data. The arguments are an aircraft type identifier and a list of directory paths.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The data for “%1$@” is in more than one place: %2$@."
+          }
+        }
+      }
+    },
     "The “%@” data is in an unsupported format (%@).": {
       "comment": "Failure reason for bundled performance data. The arguments are a data package name and its format.",
       "extractionState": "manual",
@@ -48,6 +60,74 @@
           }
         }
       }
+    },
+    "The “%@” data uses unsupported features (%@).": {
+      "comment": "Failure reason for bundled performance data. The arguments are a data package name and a list of feature identifiers.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The “%1$@” data uses unsupported features (%2$@)."
+          }
+        }
+      }
+    },
+    "There’s no data for “%@”. There is data for: %@.": {
+      "comment": "Failure reason for performance data. The arguments are an aircraft type identifier and a list of those that have data.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no data for “%1$@”. There is data for: %2$@."
+          }
+        }
+      }
+    },
+    "advisory": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "approved": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "approximate": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "dry snow": {
+      "comment": "What is on a runway.",
+      "extractionState": "manual"
+    },
+    "estimated": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "lower limit": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "superseded": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "unverified": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "upper limit": {
+      "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "water or slush": {
+      "comment": "What is on a runway.",
+      "extractionState": "manual"
+    },
+    "wet": {
+      "comment": "What is on a runway.",
+      "extractionState": "manual"
     }
   },
   "version": "1.0"

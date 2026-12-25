@@ -1,0 +1,917 @@
+{
+  "format": 3,
+  "features": ["embodied-selection", "selection-limits"],
+  "generator": "hand-written fixture",
+  "aircraft": {"name": "trainer", "title": "Fixture Trainer"},
+  "equation_format": "1.0",
+  "notes": [],
+  "precedence": [],
+  "equations": {
+    "takeoff-ground-roll": {
+      "table": "poh/takeoff/ground-roll.csv",
+      "variables": [{"name": "weight", "unit": "lb"}, {"name": "temperature", "unit": "degC"}]
+    }
+  },
+  "modifications": {
+    "flap-kit": {"kind": "stc", "title": "Fixture flap kit", "sources": ["fixture"]},
+    "fairings": {"kind": "kit", "title": "Fixture wheel fairings", "sources": ["fixture"]}
+  },
+  "tables": {
+    "poh/takeoff/temperature-factor.csv": {
+      "identity": "takeoff/temperature-factor",
+      "phase": "takeoff",
+      "quantity": "temperature-factor",
+      "unit": "1",
+      "inputs": [{"name": "temperature", "unit": "degC"}],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "poh/takeoff/ground-roll.csv": {
+      "identity": "takeoff/ground-roll",
+      "phase": "takeoff",
+      "quantity": "ground-roll",
+      "unit": "ft",
+      "inputs": [{"name": "weight", "unit": "lb"}, {"name": "temperature", "unit": "degC"}],
+      "conditions": {"flaps": "ten"},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": "takeoff-ground-roll",
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {"temperature": "below"},
+      "checks": [
+        {
+          "type": "worked-example",
+          "inputs": {"weight": 2000, "temperature": 0, "headwind": 0, "tailwind": 0},
+          "conditions": {},
+          "expected": {"takeoff/ground-roll": 800},
+          "tolerance": 1e-06,
+          "mode": "interpolate",
+          "source": "fixture",
+          "modifiers": true
+        },
+        {
+          "type": "worked-example",
+          "inputs": {"weight": 2250, "temperature": 10, "headwind": 0, "tailwind": 0},
+          "conditions": {},
+          "expected": {"takeoff/ground-roll": 1012.5},
+          "tolerance": 1e-06,
+          "mode": "interpolate",
+          "source": "fixture",
+          "modifiers": true
+        },
+        {
+          "type": "worked-example",
+          "inputs": {"weight": 2000, "temperature": -10, "headwind": 0, "tailwind": 0},
+          "conditions": {},
+          "expected": {"takeoff/ground-roll": 800},
+          "tolerance": 1e-06,
+          "mode": "interpolate",
+          "source": "fixture",
+          "modifiers": true
+        },
+        {
+          "type": "worked-example",
+          "inputs": {"weight": 2250, "temperature": 10, "headwind": 0, "tailwind": 0},
+          "conditions": {},
+          "expected": {"takeoff/ground-roll": 1250},
+          "tolerance": 1e-06,
+          "mode": "grid",
+          "source": "fixture",
+          "modifiers": true
+        }
+      ]
+    },
+    "poh/takeoff/total-distance.csv": {
+      "identity": "takeoff/total-distance",
+      "phase": "takeoff",
+      "quantity": "total-distance",
+      "unit": "ft",
+      "inputs": [{"name": "weight", "unit": "lb"}],
+      "conditions": {"flaps": "ten"},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": [
+        {
+          "type": "worked-example",
+          "inputs": {"weight": 2250, "headwind": 0, "tailwind": 0},
+          "conditions": {},
+          "expected": {"takeoff/total-distance": 1700},
+          "tolerance": 1e-06,
+          "mode": "interpolate",
+          "source": "fixture",
+          "modifiers": true
+        }
+      ]
+    },
+    "poh/takeoff/speed-rotate.csv": {
+      "identity": "takeoff/speed-rotate",
+      "phase": "takeoff",
+      "quantity": "speed-rotate",
+      "unit": "kias",
+      "inputs": [{"name": "takeoff-weight", "unit": "lb"}],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "poh/takeoff/demonstrated-crosswind.csv": {
+      "identity": "takeoff/demonstrated-crosswind",
+      "phase": "takeoff",
+      "quantity": "demonstrated-crosswind",
+      "unit": "kt",
+      "inputs": [],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "poh/landing/ground-roll.csv": {
+      "identity": "landing/ground-roll",
+      "phase": "landing",
+      "quantity": "ground-roll",
+      "unit": "ft",
+      "inputs": [{"name": "weight", "unit": "lb"}],
+      "conditions": {"landing-flaps": "full"},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "flap-stc/landing/ground-roll forty.csv": {
+      "identity": "landing/ground-roll",
+      "phase": "landing",
+      "quantity": "ground-roll",
+      "unit": "ft",
+      "inputs": [{"name": "weight", "unit": "lb"}],
+      "conditions": {"landing-flaps": "forty"},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "poh/landing/speed-approach.csv": {
+      "identity": "landing/speed-approach",
+      "phase": "landing",
+      "quantity": "speed-approach",
+      "unit": "kias",
+      "inputs": [],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "flap-stc/landing/speed-approach heavy.csv": {
+      "identity": "landing/speed-approach",
+      "phase": "landing",
+      "quantity": "speed-approach",
+      "unit": "kias",
+      "inputs": [],
+      "conditions": {},
+      "where": [{"variable": "weight", "operator": ">", "value": 2200}],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": [],
+      "supersedes": ["poh/landing/speed-approach.csv"]
+    },
+    "flap-stc/takeoff/technique-factor.csv": {
+      "identity": "takeoff/technique-factor",
+      "phase": "takeoff",
+      "quantity": "technique-factor",
+      "unit": "1",
+      "inputs": [{"name": "technique", "unit": "index", "values": ["normal", "short-field"]}],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "poh-b/takeoff/ground-roll.csv": {
+      "identity": "takeoff/ground-roll",
+      "phase": "takeoff",
+      "quantity": "ground-roll",
+      "unit": "ft",
+      "inputs": [{"name": "weight", "unit": "lb"}, {"name": "temperature", "unit": "degC"}],
+      "conditions": {"flaps": "ten"},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {"type": "auto"},
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    }
+  },
+  "modifiers": [
+    {
+      "name": "headwind",
+      "label": "headwind",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": -0.1,
+      "driver": {
+        "variable": "headwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [null, null],
+        "rounding": "continuous",
+        "limits": [null, null],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [{"variable": "headwind", "operator": ">", "value": 0}],
+      "produces": null,
+      "reference": "reference",
+      "status": "lower-bound",
+      "sources": ["fixture"],
+      "documents": []
+    },
+    {
+      "name": "light-weight",
+      "label": "light-weight",
+      "target": "takeoff/ground-roll",
+      "operation": "scale",
+      "value": 1,
+      "driver": null,
+      "basis": null,
+      "stage": 2,
+      "when": {},
+      "where": [{"variable": "weight", "operator": "<", "value": 2200}],
+      "produces": null,
+      "reference": "reference",
+      "status": "upper-bound",
+      "sources": ["fixture"],
+      "documents": []
+    },
+    {
+      "name": "dry-grass",
+      "label": "dry-grass",
+      "target": "takeoff/total-distance",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {"runway-surface": "dry-grass"},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "advisory",
+      "sources": ["fixture"],
+      "documents": []
+    },
+    {
+      "name": "technique",
+      "label": "technique",
+      "target": "takeoff/total-distance",
+      "operation": "scale",
+      "value": "takeoff/technique-factor",
+      "driver": null,
+      "basis": null,
+      "stage": 2,
+      "when": {},
+      "where": [
+        {
+          "any_of": [
+            {"axis": "technique", "value": "normal"},
+            {"axis": "technique", "value": "short-field"}
+          ]
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": ["fixture"],
+      "documents": []
+    },
+    {
+      "name": "wet-landing",
+      "label": "wet-landing",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": 0.15,
+      "driver": null,
+      "basis": null,
+      "stage": 2,
+      "when": {"runway-contamination": "wet"},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": ["fixture"],
+      "documents": []
+    }
+  ],
+  "combinations": [
+    {
+      "name": "air-distance",
+      "label": "air-distance",
+      "produces": "takeoff/air-distance",
+      "of": ["takeoff/total-distance", "takeoff/ground-roll"],
+      "rule": "difference",
+      "status": "approved",
+      "sources": ["fixture"]
+    },
+    {
+      "name": "mixed",
+      "label": "mixed",
+      "produces": "landing/mixed",
+      "of": ["landing/speed-approach", "landing/ground-roll"],
+      "rule": "sum",
+      "status": "approved",
+      "sources": ["fixture"]
+    }
+  ],
+  "limits": [
+    {
+      "name": "maximum-takeoff-weight",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": 2500,
+      "unit": "lb",
+      "bounds": "weight",
+      "side": "maximum",
+      "identities": ["takeoff/ground-roll", "takeoff/total-distance"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-landing-weight",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": 2300,
+      "unit": "lb",
+      "bounds": "weight",
+      "side": "maximum",
+      "identities": ["landing/ground-roll"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-tailwind",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": 10,
+      "unit": "kt",
+      "bounds": "tailwind",
+      "side": "maximum",
+      "identities": ["takeoff/ground-roll", "takeoff/total-distance", "landing/ground-roll"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-crosswind",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": "takeoff/demonstrated-crosswind",
+      "unit": "kt",
+      "bounds": "crosswind",
+      "side": "maximum",
+      "identities": ["takeoff/ground-roll"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": true
+    },
+    {
+      "name": "altitude-for-crosswind",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": 8000,
+      "unit": "ft",
+      "bounds": "altitude",
+      "side": "maximum",
+      "identities": ["takeoff/demonstrated-crosswind"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": true
+    },
+    {
+      "name": "demonstrated-crosswind",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": 15,
+      "unit": "kt",
+      "bounds": null,
+      "side": null,
+      "identities": [],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-ramp-weight",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": 2550,
+      "unit": "lb",
+      "bounds": "ramp-weight",
+      "side": "maximum",
+      "identities": ["takeoff/ground-roll"],
+      "where": [],
+      "requires": ["flap-kit"],
+      "excludes": [],
+      "if_given": true
+    },
+    {
+      "name": "flaps-on-grass",
+      "sources": ["fixture"],
+      "conditions": {"runway-surface": "dry-grass"},
+      "value": ["up"],
+      "unit": null,
+      "bounds": "flaps",
+      "side": "among",
+      "identities": ["takeoff/ground-roll"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "contaminants-for-rotation",
+      "sources": ["fixture"],
+      "conditions": {},
+      "value": ["dry", "wet"],
+      "unit": null,
+      "bounds": "runway-contamination",
+      "side": "among",
+      "identities": ["takeoff/speed-rotate"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-tailwind-when-wet",
+      "sources": ["fixture"],
+      "conditions": {"runway-contamination": "wet"},
+      "value": 3,
+      "unit": "kt",
+      "bounds": "tailwind",
+      "side": "maximum",
+      "identities": ["takeoff/ground-roll"],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    }
+  ],
+  "refusals": [
+    {
+      "kind": "unsupported",
+      "conditions": {"runway-surface": "soft"},
+      "identities": ["takeoff/*", "landing/*"],
+      "reason": "Fixture: no soft-field data",
+      "sources": ["fixture"],
+      "except": ["landing/speed-*"]
+    },
+    {
+      "kind": "unextracted",
+      "conditions": {},
+      "identities": ["takeoff/*"],
+      "reason": "Fixture: the strong-tailwind appendix is not held",
+      "sources": ["fixture"],
+      "where": [{"variable": "tailwind", "operator": ">", "value": 10}]
+    },
+    {
+      "kind": "ineffective",
+      "conditions": {"tank": "long"},
+      "identities": [],
+      "reason": "Fixture: for later airplanes",
+      "sources": ["fixture"]
+    },
+    {
+      "kind": "ineffective",
+      "conditions": {"landing-flaps": "forty"},
+      "identities": [],
+      "reason": "Fixture: needs the flap kit",
+      "sources": ["fixture"]
+    },
+    {
+      "kind": "unsupported",
+      "conditions": {"runway-contamination": "wet"},
+      "identities": ["takeoff/*"],
+      "reason": "Fixture: no wet takeoff data",
+      "sources": ["fixture"]
+    },
+    {
+      "kind": "unsupported",
+      "conditions": {"runway-contamination": "loose-snow"},
+      "identities": ["takeoff/*"],
+      "reason": "Fixture: no snow takeoff data",
+      "sources": ["fixture"]
+    },
+    {
+      "kind": "unextracted",
+      "conditions": {"runway-contamination": "loose-snow"},
+      "identities": ["landing/*"],
+      "reason": "Fixture: the snow landing appendix is not held",
+      "sources": ["fixture"]
+    }
+  ],
+  "documents": {
+    "poh": {
+      "title": "Fixture handbook",
+      "kind": "base",
+      "status": "approved",
+      "statuses": ["approved"],
+      "part_number": "FIXTURE",
+      "revision": "A",
+      "applies_to": [],
+      "excludes": [],
+      "effectivity": [
+        {
+          "text": "Fixture effectivity",
+          "sources": ["fixture"],
+          "models": [],
+          "serials": [{"prefix": "TR", "first": 1, "last": 199}],
+          "model_years": [],
+          "requires": [],
+          "excludes": [],
+          "serial_suffix": "significant"
+        }
+      ],
+      "errata": []
+    },
+    "poh-b": {
+      "title": "Fixture later handbook",
+      "kind": "base",
+      "status": "approved",
+      "statuses": ["approved"],
+      "part_number": "FIXTURE",
+      "revision": "A",
+      "applies_to": [],
+      "excludes": [],
+      "effectivity": [
+        {
+          "text": "Fixture effectivity",
+          "sources": ["fixture"],
+          "models": [],
+          "serials": [{"prefix": "TR", "first": 200, "last": null}],
+          "model_years": [{"first": 2020, "last": null}],
+          "requires": [],
+          "excludes": [],
+          "serial_suffix": "significant"
+        }
+      ],
+      "errata": []
+    },
+    "flap-stc": {
+      "title": "Fixture flap supplement",
+      "kind": "supplement",
+      "status": "unapproved",
+      "statuses": ["unapproved"],
+      "part_number": "FIXTURE",
+      "revision": "A",
+      "applies_to": ["poh"],
+      "excludes": [],
+      "effectivity": [
+        {
+          "text": "Fixture effectivity",
+          "sources": ["fixture"],
+          "models": [],
+          "serials": [],
+          "model_years": [],
+          "requires": ["flap-kit"],
+          "excludes": [],
+          "serial_suffix": "significant"
+        }
+      ],
+      "errata": []
+    }
+  },
+  "configurations": {
+    "poh": {
+      "base": "poh",
+      "supplements": [],
+      "tables": {
+        "takeoff/ground-roll.csv": "poh",
+        "takeoff/total-distance.csv": "poh",
+        "takeoff/temperature-factor.csv": "poh",
+        "takeoff/speed-rotate.csv": "poh",
+        "takeoff/demonstrated-crosswind.csv": "poh",
+        "landing/ground-roll.csv": "poh",
+        "landing/speed-approach.csv": "poh"
+      },
+      "notes": [],
+      "limits": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "refusals": [0, 1, 2, 3, 4, 5, 6]
+    },
+    "poh+flap-stc": {
+      "base": "poh",
+      "supplements": ["flap-stc"],
+      "tables": {
+        "takeoff/ground-roll.csv": "poh",
+        "takeoff/total-distance.csv": "poh",
+        "takeoff/temperature-factor.csv": "poh",
+        "takeoff/speed-rotate.csv": "poh",
+        "takeoff/demonstrated-crosswind.csv": "poh",
+        "landing/ground-roll.csv": "poh",
+        "landing/speed-approach.csv": "poh",
+        "landing/ground-roll forty.csv": "flap-stc",
+        "landing/speed-approach heavy.csv": "flap-stc",
+        "takeoff/technique-factor.csv": "flap-stc"
+      },
+      "notes": [],
+      "limits": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "refusals": [0, 1, 2, 4, 5, 6]
+    },
+    "poh-b": {
+      "base": "poh-b",
+      "supplements": [],
+      "tables": {"takeoff/ground-roll.csv": "poh-b"},
+      "notes": [],
+      "limits": [0, 2, 7, 8, 9],
+      "refusals": [0, 1, 4, 5, 6]
+    }
+  },
+  "variations": {
+    "runway-contamination": {
+      "kind": "operational",
+      "baseline": "dry",
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["dry", "wet", "loose-snow", "packed-snow"],
+      "values": {
+        "dry": {"label": "Dry", "implies": {}, "effectivity": []},
+        "wet": {"label": "Wet", "implies": {"runway-surface": "paved"}, "effectivity": []},
+        "loose-snow": {"label": "Loose snow", "implies": {"runway-surface": "paved"}, "effectivity": []},
+        "packed-snow": {"label": "Packed snow", "implies": {}, "effectivity": []}
+      }
+    },
+    "runway-surface": {
+      "kind": "operational",
+      "baseline": "paved",
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["paved", "dry-grass", "soft"],
+      "values": {
+        "paved": {"label": "Paved", "implies": {}, "effectivity": []},
+        "dry-grass": {"label": "Dry grass", "implies": {}, "effectivity": []},
+        "soft": {"label": "Soft", "implies": {}, "effectivity": []}
+      }
+    },
+    "flaps": {
+      "kind": "operational",
+      "baseline": null,
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["up", "ten"],
+      "values": {
+        "up": {"label": "Up", "implies": {}, "effectivity": []},
+        "ten": {"label": "Ten", "implies": {}, "effectivity": []}
+      }
+    },
+    "landing-flaps": {
+      "kind": "operational",
+      "baseline": "full",
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["full", "forty"],
+      "values": {
+        "full": {"label": "Full", "implies": {}, "effectivity": []},
+        "forty": {
+          "label": "Forty",
+          "implies": {},
+          "effectivity": [
+            {
+              "text": "Fixture effectivity",
+              "sources": ["fixture"],
+              "models": [],
+              "serials": [],
+              "model_years": [],
+              "requires": ["flap-kit"],
+              "excludes": [],
+              "serial_suffix": "significant"
+            }
+          ]
+        }
+      }
+    },
+    "technique": {
+      "kind": "operational",
+      "baseline": null,
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["normal", "short-field"],
+      "values": {
+        "normal": {"label": "Normal", "implies": {}, "effectivity": []},
+        "short-field": {"label": "Short field", "implies": {}, "effectivity": []}
+      }
+    },
+    "wheel": {
+      "kind": "equipment",
+      "baseline": "bare",
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["bare", "faired"],
+      "values": {
+        "bare": {
+          "label": "Bare",
+          "implies": {},
+          "effectivity": [
+            {
+              "text": "Fixture effectivity",
+              "sources": ["fixture"],
+              "models": [],
+              "serials": [],
+              "model_years": [],
+              "requires": [],
+              "excludes": ["fairings"],
+              "serial_suffix": "significant"
+            }
+          ]
+        },
+        "faired": {
+          "label": "Faired",
+          "implies": {},
+          "effectivity": [
+            {
+              "text": "Fixture effectivity",
+              "sources": ["fixture"],
+              "models": [],
+              "serials": [],
+              "model_years": [],
+              "requires": ["fairings"],
+              "excludes": [],
+              "serial_suffix": "significant"
+            }
+          ]
+        }
+      }
+    },
+    "brakes": {
+      "kind": "equipment",
+      "baseline": "drum",
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["drum", "disc"],
+      "values": {
+        "drum": {
+          "label": "Drum",
+          "implies": {},
+          "effectivity": [
+            {
+              "text": "Fixture effectivity",
+              "sources": ["fixture"],
+              "models": [],
+              "serials": [{"prefix": "TR", "first": 1, "last": 179}],
+              "model_years": [],
+              "requires": [],
+              "excludes": [],
+              "serial_suffix": "significant"
+            }
+          ]
+        },
+        "disc": {
+          "label": "Disc",
+          "implies": {},
+          "effectivity": [
+            {
+              "text": "Fixture effectivity",
+              "sources": ["fixture"],
+              "models": [],
+              "serials": [{"prefix": "TR", "first": 180, "last": null}],
+              "model_years": [],
+              "requires": [],
+              "excludes": [],
+              "serial_suffix": "significant"
+            }
+          ]
+        }
+      }
+    },
+    "tank": {
+      "kind": "equipment",
+      "baseline": "standard",
+      "description": "Fixture axis",
+      "sources": ["fixture"],
+      "order": ["standard", "long"],
+      "values": {
+        "standard": {"label": "Standard", "implies": {}, "effectivity": []},
+        "long": {
+          "label": "Long",
+          "implies": {},
+          "effectivity": [
+            {
+              "text": "Fixture effectivity",
+              "sources": ["fixture"],
+              "models": [],
+              "serials": [{"prefix": "TR", "first": 200, "last": null}],
+              "model_years": [],
+              "requires": [],
+              "excludes": [],
+              "serial_suffix": "significant"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "variables": {
+    "altimeter-setting": {"role": "input", "units": ["inHg"], "conservative": null},
+    "fuel": {"role": "input", "units": ["gal"], "conservative": null},
+    "weight": {"role": "input", "units": ["lb"], "conservative": 1},
+    "altitude": {"role": "input", "units": ["ft"], "conservative": 1},
+    "temperature": {"role": "input", "units": ["degC"], "conservative": 1},
+    "takeoff-weight": {
+      "role": "input",
+      "units": ["lb"],
+      "conservative": 1,
+      "derivation": {"rule": "equal", "of": ["weight"]}
+    },
+    "headwind": {"role": "input", "units": ["kt"], "conservative": -1, "opposes": "tailwind"},
+    "tailwind": {"role": "input", "units": ["kt"], "conservative": 1, "opposes": "headwind"},
+    "crosswind": {"role": "input", "units": ["kt"], "conservative": null},
+    "ramp-weight": {"role": "input", "units": ["lb"], "conservative": 1}
+  }
+}

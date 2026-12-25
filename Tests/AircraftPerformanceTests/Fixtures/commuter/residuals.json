@@ -1,0 +1,295 @@
+{
+  "afm/takeoff/ground-roll": {
+    "overall_rmse": 4.0,
+    "overall_max_error": 4.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 4.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ],
+      "temperature": [
+        0,
+        40
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/distance-over-obstacle": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ],
+      "temperature": [
+        0,
+        40
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/accelerate-stop-distance": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/climb-rate": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/speed-climb": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/speed-rotate": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/climb-limit-weight": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "temperature": [
+        20,
+        40
+      ]
+    },
+    "bins": {}
+  },
+  "afm/takeoff/demonstrated-crosswind": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/climb/climb-rate off": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/climb/speed-climb off": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/climb/climb-rate on": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/climb/speed-climb on": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/climb/climb-time": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/climb/climb-fuel": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/climb/climb-distance": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "altitude": [
+        0,
+        10000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/landing/ground-roll": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/landing/distance-over-obstacle": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/landing/speed-vref": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/landing/speed-approach": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/landing/required-factor": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/go-around/climb-rate": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  },
+  "afm/go-around/speed-climb": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/go-around/climb-gradient-met": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "misclassified": 0,
+    "domain": {
+      "weight": [
+        2000,
+        3000
+      ]
+    },
+    "bins": {}
+  }
+}

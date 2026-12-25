@@ -1,0 +1,34 @@
+{
+  "afm/takeoff/ground-roll up": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [1600, 2000], "isa-deviation": [-20, 20]},
+    "bins": {}
+  },
+  "afm/takeoff/ground-roll approach": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [1600, 2000], "isa-deviation": [-20, 20]},
+    "bins": {}
+  },
+  "afm/takeoff/speed-rotate": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [1600, 2000]},
+    "bins": {}
+  },
+  "afm/landing/ground-roll": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"v-ref": [60, 80]},
+    "bins": {}
+  }
+}

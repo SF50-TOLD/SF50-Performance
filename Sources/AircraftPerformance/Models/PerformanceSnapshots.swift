@@ -1,7 +1,7 @@
 public import Foundation
 import MeasurementKit
 
-/// The runway restrictions a NOTAM imposes, as the performance models read them.
+/// The runway restrictions a NOTAM imposes.
 ///
 /// ``NOTAMInput`` is a `Sendable` value type, so it can cross into whatever context runs a
 /// calculation.
@@ -187,7 +187,7 @@ public struct RunwayInput: Identifiable, Hashable, Sendable, Comparable, RunwayO
    *   - takeoffRun: Declared takeoff run available, or `nil` for the full length.
    *   - takeoffDistance: Declared takeoff distance available, or `nil` for the full length.
    *   - landingDistance: Declared landing distance available, or `nil` for the full length.
-   *   - surfaceType: The surface the models treat the runway as.
+   *   - surfaceType: The surface the runway is computed as.
    *   - recordedSurfaceType: The surface the source data recorded, or `nil` where it recorded none.
    *   - hasKnownGradient: Whether the gradient was surveyed or estimable.
    *   - notam: The NOTAM restricting the runway, or `nil` if none does.
@@ -234,7 +234,7 @@ public struct RunwayInput: Identifiable, Hashable, Sendable, Comparable, RunwayO
 
   // MARK: - Type Methods
 
-  // Comparable implementation for sorting
+  /// Whether one runway's designator sorts before another's, by number and then by side.
   public static func < (lhs: Self, rhs: Self) -> Bool {
     let num1 = Int(lhs.name.filter(\.isNumber)) ?? 0,
       num2 = Int(rhs.name.filter(\.isNumber)) ?? 0

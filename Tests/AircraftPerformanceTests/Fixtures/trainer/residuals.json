@@ -1,0 +1,74 @@
+{
+  "poh/takeoff/ground-roll": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [2000, 2500], "temperature": [0, 20]},
+    "bins": {}
+  },
+  "poh/takeoff/total-distance": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [2000, 2500]},
+    "bins": {}
+  },
+  "poh/takeoff/speed-rotate": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"takeoff-weight": [2000, 2600]},
+    "bins": {}
+  },
+  "poh/takeoff/demonstrated-crosswind": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "poh/landing/ground-roll": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [2000, 2500]},
+    "bins": {}
+  },
+  "flap-stc/landing/ground-roll forty": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [2000, 2500]},
+    "bins": {}
+  },
+  "poh/landing/speed-approach": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "flap-stc/landing/speed-approach heavy": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "poh-b/takeoff/ground-roll": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [2000, 2500], "temperature": [0, 20]},
+    "bins": {}
+  }
+}

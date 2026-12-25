@@ -1,10 +1,7 @@
-/// The type of performance operation being calculated.
-///
-/// ``Operation`` distinguishes between takeoff and landing performance
-/// calculations, which use different AFM data tables and calculation methods.
+/// Whether a readout is of a takeoff or a landing.
 public enum Operation: String, CaseIterable, Codable, Sendable {
-  /// Takeoff performance calculation
+  /// A takeoff.
   case takeoff
-  /// Landing performance calculation
+  /// A landing.
   case landing
 }

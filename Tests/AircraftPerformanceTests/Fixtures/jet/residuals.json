@@ -1,0 +1,234 @@
+{
+  "afm/takeoff/field-length": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [8000, 10000]},
+    "bins": {}
+  },
+  "afm/takeoff/limit-weight": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [5000, 10000]},
+    "bins": {}
+  },
+  "afm/takeoff/ground-run": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [8000, 10000]},
+    "bins": {}
+  },
+  "afm/takeoff/rotation-distance": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [8000, 9000]},
+    "bins": {}
+  },
+  "afm/takeoff/water-factor": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"depth": [1, 2]},
+    "bins": {}
+  },
+  "afm/landing/distance-factor": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"rwycc": [1, 5]},
+    "bins": {}
+  },
+  "afm/landing/speed-ref": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"weight": [8000, 10000]},
+    "bins": {}
+  },
+  "afm/landing/calibrated-airspeed": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"kias": [90, 120]},
+    "bins": {}
+  },
+  "afm/landing/speed-range-low": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/landing/speed-range-high": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/climb/rate": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/climb/speed": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/climb/speed-climb": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/climb/speed-schedule-airspeed": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/climb/speed-schedule-mach": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/climb/time light": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/climb/time heavy": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/climb/ceiling": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "afm/climb/distance": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/cruise/range": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000], "headwind": [0, 40]},
+    "bins": {}
+  },
+  "afm/cruise/percent-power": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/cruise/pump-pressure": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"engine-fuel-flow": [10, 30]},
+    "bins": {}
+  },
+  "afm/cruise/step-climb-gradient": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"percent-power": [50, 80]},
+    "bins": {}
+  },
+  "afm/cruise/specific-range": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/descent/descent-distance": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 20000]},
+    "bins": {}
+  },
+  "afm/go-around/climb-gradient-met light": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 10000]},
+    "bins": {}
+  },
+  "afm/go-around/climb-gradient-met heavy": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {"altitude": [0, 10000]},
+    "bins": {}
+  },
+  "afm/landing/distance light": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  },
+  "s1/landing/distance heavy": {
+    "overall_rmse": 0.0,
+    "overall_max_error": 0.0,
+    "max_underprediction": 0.0,
+    "max_overprediction": 0.0,
+    "domain": {},
+    "bins": {}
+  }
+}

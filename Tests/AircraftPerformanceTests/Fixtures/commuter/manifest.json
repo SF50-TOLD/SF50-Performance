@@ -1,0 +1,1949 @@
+{
+  "format": 3,
+  "features": [],
+  "generator": "hand-written fixture",
+  "aircraft": {
+    "name": "commuter",
+    "title": "Fixture Commuter"
+  },
+  "equation_format": "1.0",
+  "notes": [
+    {
+      "subject": "anti-ice",
+      "text": "Fixture: allow for the anti-ice bleed",
+      "sources": [
+        "fixture"
+      ],
+      "conditions": {
+        "anti-ice": "on"
+      }
+    },
+    {
+      "subject": "required distance",
+      "sources": [
+        "fixture"
+      ],
+      "conditions": {
+        "runway-contamination": "water"
+      }
+    }
+  ],
+  "precedence": [],
+  "equations": {
+    "takeoff-ground-roll": {
+      "table": "afm/takeoff/ground-roll.csv",
+      "variables": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        },
+        {
+          "name": "temperature",
+          "unit": "degC"
+        }
+      ]
+    },
+    "climb-time": {
+      "table": "afm/climb/climb-time.csv",
+      "variables": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ]
+    },
+    "climb-gradient-met": {
+      "table": "afm/go-around/climb-gradient-met.csv",
+      "variables": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ]
+    },
+    "takeoff-speed-rotate": {
+      "table": "afm/takeoff/speed-rotate.csv",
+      "variables": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ]
+    }
+  },
+  "modifications": {},
+  "tables": {
+    "afm/takeoff/ground-roll.csv": {
+      "identity": "takeoff/ground-roll",
+      "phase": "takeoff",
+      "quantity": "ground-roll",
+      "unit": "ft",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        },
+        {
+          "name": "temperature",
+          "unit": "degC"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": "takeoff-ground-roll",
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": [
+        {
+          "type": "worked-example",
+          "inputs": {
+            "weight": 2250,
+            "temperature": 10,
+            "headwind": 0,
+            "tailwind": 0,
+            "slope": 0
+          },
+          "conditions": {},
+          "expected": {
+            "takeoff/ground-roll": 950
+          },
+          "tolerance": 1e-06,
+          "mode": "interpolate",
+          "source": "fixture",
+          "modifiers": true
+        }
+      ]
+    },
+    "afm/takeoff/distance-over-obstacle.csv": {
+      "identity": "takeoff/distance-over-obstacle",
+      "phase": "takeoff",
+      "quantity": "distance-over-obstacle",
+      "unit": "ft",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        },
+        {
+          "name": "temperature",
+          "unit": "degC"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": {
+        "height": 35,
+        "unit": "ft"
+      },
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": [
+        {
+          "type": "worked-example",
+          "inputs": {
+            "weight": 2500,
+            "temperature": 20,
+            "headwind": 0,
+            "tailwind": 0,
+            "slope": 0
+          },
+          "conditions": {},
+          "expected": {
+            "takeoff/distance-over-obstacle": 1700
+          },
+          "tolerance": 1e-06,
+          "mode": "interpolate",
+          "source": "fixture",
+          "modifiers": true
+        }
+      ]
+    },
+    "afm/takeoff/accelerate-stop-distance.csv": {
+      "identity": "takeoff/accelerate-stop-distance",
+      "phase": "takeoff",
+      "quantity": "accelerate-stop-distance",
+      "unit": "ft",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/takeoff/climb-rate.csv": {
+      "identity": "takeoff/climb-rate",
+      "phase": "takeoff",
+      "quantity": "climb-rate",
+      "unit": "ft/min",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/takeoff/speed-climb.csv": {
+      "identity": "takeoff/speed-climb",
+      "phase": "takeoff",
+      "quantity": "speed-climb",
+      "unit": "kias",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/takeoff/speed-rotate.csv": {
+      "identity": "takeoff/speed-rotate",
+      "phase": "takeoff",
+      "quantity": "speed-rotate",
+      "unit": "kias",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": "takeoff-speed-rotate",
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/takeoff/climb-limit-weight.csv": {
+      "identity": "takeoff/climb-limit-weight",
+      "phase": "takeoff",
+      "quantity": "climb-limit-weight",
+      "unit": "lb",
+      "inputs": [
+        {
+          "name": "temperature",
+          "unit": "degC"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": [],
+      "unbounded": {
+        "temperature": "below"
+      }
+    },
+    "afm/takeoff/demonstrated-crosswind.csv": {
+      "identity": "takeoff/demonstrated-crosswind",
+      "phase": "takeoff",
+      "quantity": "demonstrated-crosswind",
+      "unit": "kt",
+      "inputs": [],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/climb-rate off.csv": {
+      "identity": "climb/climb-rate",
+      "phase": "climb",
+      "quantity": "climb-rate",
+      "unit": "ft/min",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {
+        "anti-ice": "off"
+      },
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/speed-climb off.csv": {
+      "identity": "climb/speed-climb",
+      "phase": "climb",
+      "quantity": "speed-climb",
+      "unit": "kias",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {
+        "anti-ice": "off"
+      },
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/climb-rate on.csv": {
+      "identity": "climb/climb-rate",
+      "phase": "climb",
+      "quantity": "climb-rate",
+      "unit": "ft/min",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {
+        "anti-ice": "on"
+      },
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/speed-climb on.csv": {
+      "identity": "climb/speed-climb",
+      "phase": "climb",
+      "quantity": "speed-climb",
+      "unit": "kias",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {
+        "anti-ice": "on"
+      },
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/climb-time.csv": {
+      "identity": "climb/climb-time",
+      "phase": "climb",
+      "quantity": "climb-time",
+      "unit": "min",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": "sea-level",
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": "climb-time",
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/climb-fuel.csv": {
+      "identity": "climb/climb-fuel",
+      "phase": "climb",
+      "quantity": "climb-fuel",
+      "unit": "gal",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": "sea-level",
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/climb/climb-distance.csv": {
+      "identity": "climb/climb-distance",
+      "phase": "climb",
+      "quantity": "climb-distance",
+      "unit": "NM",
+      "inputs": [
+        {
+          "name": "altitude",
+          "unit": "ft"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": "sea-level",
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/landing/ground-roll.csv": {
+      "identity": "landing/ground-roll",
+      "phase": "landing",
+      "quantity": "ground-roll",
+      "unit": "ft",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/landing/distance-over-obstacle.csv": {
+      "identity": "landing/distance-over-obstacle",
+      "phase": "landing",
+      "quantity": "distance-over-obstacle",
+      "unit": "ft",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": {
+        "height": 50,
+        "unit": "ft"
+      },
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/landing/speed-vref.csv": {
+      "identity": "landing/speed-vref",
+      "phase": "landing",
+      "quantity": "speed-vref",
+      "unit": "kias",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/landing/speed-approach.csv": {
+      "identity": "landing/speed-approach",
+      "phase": "landing",
+      "quantity": "speed-approach",
+      "unit": "kias",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/landing/required-factor.csv": {
+      "identity": "landing/required-factor",
+      "phase": "landing",
+      "quantity": "required-factor",
+      "unit": "1",
+      "inputs": [
+        {
+          "name": "braking-action",
+          "unit": "index",
+          "values": [
+            "good",
+            "medium"
+          ]
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/go-around/climb-rate.csv": {
+      "identity": "go-around/climb-rate",
+      "phase": "go-around",
+      "quantity": "climb-rate",
+      "unit": "ft/min",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/go-around/speed-climb.csv": {
+      "identity": "go-around/speed-climb",
+      "phase": "go-around",
+      "quantity": "speed-climb",
+      "unit": "kias",
+      "inputs": [],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": null,
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    },
+    "afm/go-around/climb-gradient-met.csv": {
+      "identity": "go-around/climb-gradient-met",
+      "phase": "go-around",
+      "quantity": "climb-gradient-met",
+      "unit": "boolean",
+      "inputs": [
+        {
+          "name": "weight",
+          "unit": "lb"
+        }
+      ],
+      "conditions": {},
+      "where": [],
+      "produces": null,
+      "obstacle": null,
+      "datum": null,
+      "status": "approved",
+      "fit": {
+        "type": "auto"
+      },
+      "equation": "climb-gradient-met",
+      "description": "Fixture table",
+      "extracted": false,
+      "hold": {},
+      "checks": []
+    }
+  },
+  "modifiers": [
+    {
+      "name": "takeoff-ground-roll-headwind",
+      "label": "headwind",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": -0.1,
+      "driver": {
+        "variable": "headwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "headwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-ground-roll-tailwind",
+      "label": "tailwind",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": {
+        "variable": "tailwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "tailwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-ground-roll-uphill",
+      "label": "uphill",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": 0.07,
+      "driver": {
+        "variable": "slope",
+        "per": 1,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-ground-roll-downhill",
+      "label": "downhill",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": -0.03,
+      "driver": {
+        "variable": "slope",
+        "per": -1,
+        "pivot": 0,
+        "side": "below",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-ground-roll-grass",
+      "label": "grass",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-surface": "grass"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-distance-over-obstacle-headwind",
+      "label": "headwind",
+      "target": "takeoff/distance-over-obstacle",
+      "operation": "fraction",
+      "value": -0.1,
+      "driver": {
+        "variable": "headwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "headwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-distance-over-obstacle-tailwind",
+      "label": "tailwind",
+      "target": "takeoff/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": {
+        "variable": "tailwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "tailwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-distance-over-obstacle-uphill",
+      "label": "uphill",
+      "target": "takeoff/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.07,
+      "driver": {
+        "variable": "slope",
+        "per": 1,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-distance-over-obstacle-downhill",
+      "label": "downhill",
+      "target": "takeoff/distance-over-obstacle",
+      "operation": "fraction",
+      "value": -0.03,
+      "driver": {
+        "variable": "slope",
+        "per": -1,
+        "pivot": 0,
+        "side": "below",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-distance-over-obstacle-grass",
+      "label": "grass",
+      "target": "takeoff/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-surface": "grass"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-ground-roll-headwind",
+      "label": "headwind",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": -0.1,
+      "driver": {
+        "variable": "headwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "headwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-ground-roll-tailwind",
+      "label": "tailwind",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": {
+        "variable": "tailwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "tailwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-ground-roll-uphill",
+      "label": "uphill",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": 0.07,
+      "driver": {
+        "variable": "slope",
+        "per": 1,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-ground-roll-downhill",
+      "label": "downhill",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": -0.03,
+      "driver": {
+        "variable": "slope",
+        "per": -1,
+        "pivot": 0,
+        "side": "below",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-ground-roll-grass",
+      "label": "grass",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-surface": "grass"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-distance-over-obstacle-headwind",
+      "label": "headwind",
+      "target": "landing/distance-over-obstacle",
+      "operation": "fraction",
+      "value": -0.1,
+      "driver": {
+        "variable": "headwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "headwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-distance-over-obstacle-tailwind",
+      "label": "tailwind",
+      "target": "landing/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": {
+        "variable": "tailwind",
+        "per": 10,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "kt"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [
+        {
+          "variable": "tailwind",
+          "operator": ">",
+          "value": 0
+        }
+      ],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-distance-over-obstacle-uphill",
+      "label": "uphill",
+      "target": "landing/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.07,
+      "driver": {
+        "variable": "slope",
+        "per": 1,
+        "pivot": 0,
+        "side": "above",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-distance-over-obstacle-downhill",
+      "label": "downhill",
+      "target": "landing/distance-over-obstacle",
+      "operation": "fraction",
+      "value": -0.03,
+      "driver": {
+        "variable": "slope",
+        "per": -1,
+        "pivot": 0,
+        "side": "below",
+        "clamp": [
+          null,
+          null
+        ],
+        "rounding": "continuous",
+        "limits": [
+          null,
+          null
+        ],
+        "unit": "percent"
+      },
+      "basis": null,
+      "stage": 1,
+      "when": {},
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-distance-over-obstacle-grass",
+      "label": "grass",
+      "target": "landing/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.2,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-surface": "grass"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-ground-roll-wet",
+      "label": "wet",
+      "target": "takeoff/ground-roll",
+      "operation": "fraction",
+      "value": 0.1,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-contamination": "wet"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "takeoff-distance-over-obstacle-wet",
+      "label": "wet",
+      "target": "takeoff/distance-over-obstacle",
+      "operation": "fraction",
+      "value": 0.1,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-contamination": "wet"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    },
+    {
+      "name": "landing-ground-roll-wet",
+      "label": "wet",
+      "target": "landing/ground-roll",
+      "operation": "fraction",
+      "value": 0.15,
+      "driver": null,
+      "basis": null,
+      "stage": 1,
+      "when": {
+        "runway-contamination": "wet"
+      },
+      "where": [],
+      "produces": null,
+      "reference": "reference",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "documents": []
+    }
+  ],
+  "combinations": [
+    {
+      "name": "required-wet",
+      "label": "required-wet",
+      "produces": "required-landing-distance",
+      "of": [
+        "landing/distance-over-obstacle",
+        "landing/required-factor"
+      ],
+      "rule": "product",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "under": {
+        "runway-contamination": "dry"
+      },
+      "when": {
+        "runway-contamination": "wet"
+      }
+    },
+    {
+      "name": "unfactored-wet",
+      "label": "unfactored-wet",
+      "produces": "landing/unfactored-distance",
+      "of": [
+        "landing/distance-over-obstacle"
+      ],
+      "rule": "sum",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "under": {
+        "runway-contamination": "dry"
+      },
+      "when": {
+        "runway-contamination": "wet"
+      }
+    },
+    {
+      "name": "required-water",
+      "label": "required-water",
+      "produces": "required-landing-distance",
+      "of": [
+        "landing/distance-over-obstacle",
+        "landing/required-factor"
+      ],
+      "rule": "product",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "under": {
+        "runway-contamination": "dry"
+      },
+      "when": {
+        "runway-contamination": "water"
+      }
+    },
+    {
+      "name": "unfactored-water",
+      "label": "unfactored-water",
+      "produces": "landing/unfactored-distance",
+      "of": [
+        "landing/distance-over-obstacle"
+      ],
+      "rule": "sum",
+      "status": "approved",
+      "sources": [
+        "fixture"
+      ],
+      "under": {
+        "runway-contamination": "dry"
+      },
+      "when": {
+        "runway-contamination": "water"
+      }
+    }
+  ],
+  "limits": [
+    {
+      "name": "maximum-takeoff-weight",
+      "sources": [
+        "fixture"
+      ],
+      "conditions": {},
+      "value": 3000,
+      "unit": "lb",
+      "bounds": "weight",
+      "side": "maximum",
+      "identities": [
+        "takeoff/ground-roll",
+        "takeoff/distance-over-obstacle"
+      ],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-landing-weight",
+      "sources": [
+        "fixture"
+      ],
+      "conditions": {},
+      "value": 2900,
+      "unit": "lb",
+      "bounds": "weight",
+      "side": "maximum",
+      "identities": [
+        "landing/ground-roll",
+        "landing/distance-over-obstacle"
+      ],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-tailwind",
+      "sources": [
+        "fixture"
+      ],
+      "conditions": {},
+      "value": 10,
+      "unit": "kt",
+      "bounds": "tailwind",
+      "side": "maximum",
+      "identities": [
+        "takeoff/ground-roll",
+        "takeoff/distance-over-obstacle",
+        "landing/ground-roll",
+        "landing/distance-over-obstacle"
+      ],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": false
+    },
+    {
+      "name": "maximum-crosswind",
+      "sources": [
+        "fixture"
+      ],
+      "conditions": {},
+      "value": "takeoff/demonstrated-crosswind",
+      "unit": "kt",
+      "bounds": "crosswind",
+      "side": "maximum",
+      "identities": [
+        "takeoff/ground-roll",
+        "takeoff/distance-over-obstacle",
+        "landing/ground-roll",
+        "landing/distance-over-obstacle"
+      ],
+      "where": [],
+      "requires": [],
+      "excludes": [],
+      "if_given": true
+    }
+  ],
+  "refusals": [
+    {
+      "kind": "unsupported",
+      "conditions": {
+        "runway-contamination": "water"
+      },
+      "identities": [
+        "takeoff/*"
+      ],
+      "except": [
+        "takeoff/speed-*"
+      ],
+      "reason": "Fixture: no takeoff data for standing water",
+      "sources": [
+        "fixture"
+      ]
+    }
+  ],
+  "documents": {
+    "afm": {
+      "title": "Fixture manual",
+      "kind": "base",
+      "status": "approved",
+      "statuses": [
+        "approved"
+      ],
+      "part_number": "FIXTURE",
+      "revision": "A",
+      "applies_to": [],
+      "excludes": [],
+      "effectivity": [],
+      "errata": []
+    }
+  },
+  "configurations": {
+    "afm": {
+      "base": "afm",
+      "supplements": [],
+      "tables": {
+        "takeoff/ground-roll.csv": "afm",
+        "takeoff/distance-over-obstacle.csv": "afm",
+        "takeoff/accelerate-stop-distance.csv": "afm",
+        "takeoff/climb-rate.csv": "afm",
+        "takeoff/speed-climb.csv": "afm",
+        "takeoff/speed-rotate.csv": "afm",
+        "takeoff/climb-limit-weight.csv": "afm",
+        "takeoff/demonstrated-crosswind.csv": "afm",
+        "climb/climb-rate off.csv": "afm",
+        "climb/speed-climb off.csv": "afm",
+        "climb/climb-rate on.csv": "afm",
+        "climb/speed-climb on.csv": "afm",
+        "climb/climb-time.csv": "afm",
+        "climb/climb-fuel.csv": "afm",
+        "climb/climb-distance.csv": "afm",
+        "landing/ground-roll.csv": "afm",
+        "landing/distance-over-obstacle.csv": "afm",
+        "landing/speed-vref.csv": "afm",
+        "landing/speed-approach.csv": "afm",
+        "landing/required-factor.csv": "afm",
+        "go-around/climb-rate.csv": "afm",
+        "go-around/speed-climb.csv": "afm",
+        "go-around/climb-gradient-met.csv": "afm"
+      },
+      "notes": [
+        0,
+        1
+      ],
+      "limits": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "refusals": [
+        0
+      ]
+    }
+  },
+  "variations": {
+    "runway-contamination": {
+      "kind": "operational",
+      "baseline": "dry",
+      "description": "Fixture axis",
+      "sources": [
+        "fixture"
+      ],
+      "order": [
+        "dry",
+        "wet",
+        "water"
+      ],
+      "values": {
+        "dry": {
+          "label": "Dry",
+          "implies": {},
+          "effectivity": []
+        },
+        "wet": {
+          "label": "Wet",
+          "implies": {},
+          "effectivity": []
+        },
+        "water": {
+          "label": "Water",
+          "implies": {
+            "runway-surface": "paved"
+          },
+          "effectivity": []
+        }
+      }
+    },
+    "runway-surface": {
+      "kind": "operational",
+      "baseline": "paved",
+      "description": "Fixture axis",
+      "sources": [
+        "fixture"
+      ],
+      "order": [
+        "paved",
+        "grass"
+      ],
+      "values": {
+        "paved": {
+          "label": "Paved",
+          "implies": {},
+          "effectivity": []
+        },
+        "grass": {
+          "label": "Grass",
+          "implies": {},
+          "effectivity": []
+        }
+      }
+    },
+    "anti-ice": {
+      "kind": "operational",
+      "baseline": "off",
+      "description": "Fixture axis",
+      "sources": [
+        "fixture"
+      ],
+      "order": [
+        "off",
+        "on"
+      ],
+      "values": {
+        "off": {
+          "label": "Off",
+          "implies": {},
+          "effectivity": []
+        },
+        "on": {
+          "label": "On",
+          "implies": {},
+          "effectivity": []
+        }
+      }
+    },
+    "braking-action": {
+      "kind": "operational",
+      "baseline": null,
+      "description": "Fixture axis",
+      "sources": [
+        "fixture"
+      ],
+      "order": [
+        "good",
+        "medium"
+      ],
+      "values": {
+        "good": {
+          "label": "Good",
+          "implies": {},
+          "effectivity": []
+        },
+        "medium": {
+          "label": "Medium",
+          "implies": {},
+          "effectivity": []
+        }
+      }
+    }
+  },
+  "variables": {
+    "weight": {
+      "role": "input",
+      "units": [
+        "lb"
+      ],
+      "conservative": 1
+    },
+    "altitude": {
+      "role": "input",
+      "units": [
+        "ft"
+      ],
+      "conservative": 1
+    },
+    "temperature": {
+      "role": "input",
+      "units": [
+        "degC"
+      ],
+      "conservative": 1,
+      "derivation": {
+        "rule": "temperature",
+        "of": [
+          "isa-deviation",
+          "altitude"
+        ]
+      }
+    },
+    "isa-deviation": {
+      "role": "input",
+      "units": [
+        "degC"
+      ],
+      "conservative": 1
+    },
+    "wind-speed": {
+      "role": "input",
+      "units": [
+        "kt"
+      ],
+      "conservative": null
+    },
+    "wind-direction": {
+      "role": "input",
+      "units": [
+        "deg"
+      ],
+      "conservative": null
+    },
+    "runway-heading": {
+      "role": "input",
+      "units": [
+        "deg"
+      ],
+      "conservative": null
+    },
+    "wind-angle": {
+      "role": "input",
+      "units": [
+        "deg"
+      ],
+      "conservative": null,
+      "derivation": {
+        "rule": "relative-angle",
+        "of": [
+          "wind-direction",
+          "runway-heading"
+        ]
+      }
+    },
+    "headwind": {
+      "role": "input",
+      "units": [
+        "kt"
+      ],
+      "conservative": -1,
+      "opposes": "tailwind",
+      "derivation": {
+        "rule": "headwind",
+        "of": [
+          "wind-speed",
+          "wind-angle"
+        ]
+      }
+    },
+    "tailwind": {
+      "role": "input",
+      "units": [
+        "kt"
+      ],
+      "conservative": 1,
+      "opposes": "headwind",
+      "derivation": {
+        "rule": "tailwind",
+        "of": [
+          "wind-speed",
+          "wind-angle"
+        ]
+      }
+    },
+    "crosswind": {
+      "role": "input",
+      "units": [
+        "kt"
+      ],
+      "conservative": null,
+      "derivation": {
+        "rule": "crosswind",
+        "of": [
+          "wind-speed",
+          "wind-angle"
+        ]
+      }
+    },
+    "slope": {
+      "role": "input",
+      "units": [
+        "percent"
+      ],
+      "conservative": null
+    },
+    "required-landing-distance": {
+      "role": "produced",
+      "units": [
+        "ft"
+      ],
+      "conservative": null
+    }
+  }
+}

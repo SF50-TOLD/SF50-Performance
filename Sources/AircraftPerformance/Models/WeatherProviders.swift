@@ -45,6 +45,7 @@ public struct WeatherProviders: OptionSet, Sendable, Hashable {
     )
   ]
 
+  /// A bit for each provider.
   public let rawValue: Int
 
   /// The names of the contributing services, most authoritative first.
@@ -63,6 +64,7 @@ public struct WeatherProviders: OptionSet, Sendable, Hashable {
     Self.namesInPrecedenceOrder.filter { contains($0.provider) }.map(\.plainName)
   }
 
+  /// The providers whose bits are set.
   public init(rawValue: Int) {
     self.rawValue = rawValue
   }

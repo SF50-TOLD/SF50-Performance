@@ -1,10 +1,9 @@
 public import Foundation
 
-/// Runway surface contamination type and depth.
+/// What lies on a runway, or the condition code it is reported with.
 ///
-/// ``Contamination`` represents various runway surface conditions that degrade
-/// braking performance. Contamination data is used to apply performance penalties
-/// according to the AFM contaminated runway tables.
+/// A report finds the values of the aircraft's package that describe it, as <doc:RunwayConditions>
+/// explains. Manuals have data for few of these, and none is used in place of another.
 public enum Contamination: Sendable, Hashable {
   /// Standing water or slush on the runway surface
   case waterOrSlush(depth: Measurement<UnitLength>)
@@ -21,7 +20,7 @@ public enum Contamination: Sendable, Hashable {
   /// Wet runway surface
   case wetRunway
 
-  /// Runway Condition Code (AC 91-79B) with landing distance factor
+  /// A runway condition code, from 6 for a dry runway down to 0 for no braking.
   case rwyCC(UInt8)
 
   /// Raw type string for persistence.
@@ -45,7 +44,7 @@ public enum Contamination: Sendable, Hashable {
     }
   }
 
-  /// Runway Condition Code (1–6) if this is an `.rwyCC` contamination, nil otherwise.
+  /// The runway condition code of an `.rwyCC` contamination, nil for any other.
   public var rwyCC: UInt8? {
     if case .rwyCC(let code) = self { code } else { nil }
   }
@@ -53,8 +52,8 @@ public enum Contamination: Sendable, Hashable {
   /// Creates contamination from persistence storage values.
   ///
   /// A depth of zero or less describes a runway with nothing on it, so the reading is rejected the
-  /// way a missing one is: every reader — a runway readout, a report, the performance models —
-  /// then sees a clean runway and says the same thing about it.
+  /// way a missing one is: every reader, such as a runway readout or a report, then sees a clean
+  /// runway and says the same thing about it.
   ///
   /// - Parameters:
   ///   - type: The raw type, as ``type`` gives it.

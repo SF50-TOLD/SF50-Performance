@@ -2,10 +2,9 @@ public import Foundation
 
 /// The units a readout states measurements in.
 ///
-/// Note and adjustment descriptions are written in these units. ``standard`` is the set the AFM
-/// itself uses.
+/// ``PerformanceNote/message(in:)`` writes its quantities in these units.
 public struct DisplayUnits: Sendable, Hashable {
-  /// Pounds, gallons, feet, knots and degrees Celsius, as the AFM writes them.
+  /// Pounds, gallons, feet, knots and degrees Celsius.
   public static let standard = Self(
     weight: .pounds,
     fuel: .gallons,
@@ -72,7 +71,8 @@ enum MeasurementText {
    * - Parameters:
    *   - measurement: The measurement to write.
    *   - unit: The unit to write it in.
-   *   - increment: The increment to round the number to.
+   *   - increment: The increment to round the number to, unless decimals are asked for.
+   *   - decimals: The most decimals to write in place of rounding to the increment.
    *   - width: How much of the unit name to write.
    *   - plusSign: Whether to sign positive numbers.
    * - Returns: The written measurement.
@@ -81,11 +81,15 @@ enum MeasurementText {
     _ measurement: Measurement<UnitType>,
     in unit: UnitType,
     increment: Double = 1,
+    decimals: Int = 0,
     width: Width = .abbreviated,
     plusSign: Bool = false
   ) -> String {
     let converted = measurement.converted(to: unit),
-      rounded = FloatingPointFormatStyle<Double>.number.rounded(increment: increment),
+      rounded =
+        decimals == 0
+        ? FloatingPointFormatStyle<Double>.number.rounded(increment: increment)
+        : .number.precision(.fractionLength(0...decimals)),
       numberStyle = plusSign ? rounded.sign(strategy: .always()) : rounded
 
     #if canImport(Darwin)

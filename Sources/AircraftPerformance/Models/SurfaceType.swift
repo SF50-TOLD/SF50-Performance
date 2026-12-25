@@ -1,4 +1,5 @@
-/// Runway surface type, distinguishing grooved and PFC surfaces for RwyCC factor lookup.
+/// What a runway is made of, and whether pavement is grooved or porous, as some manuals' figures for
+/// a wet or contaminated runway depend on it.
 public enum SurfaceType: String, Codable, CaseIterable, Sendable {
   /// A paved surface without grooving or a porous friction course.
   case paved

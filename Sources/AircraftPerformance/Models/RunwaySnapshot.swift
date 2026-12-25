@@ -90,6 +90,7 @@ public struct RunwaySnapshot: Sendable, RunwayOrientation {
 extension RunwaySnapshot {
   /// Orders snapshots by designator, as ``RunwayDesignator/compare(_:_:)`` defines it.
   public struct NameComparator: SortComparator {
+    /// What is ordered.
     public typealias Compared = RunwaySnapshot
 
     /// Sort order (forward = ascending, reverse = descending).
@@ -102,6 +103,7 @@ extension RunwaySnapshot {
       self.order = order
     }
 
+    /// The order of two runways by their designators.
     public func compare(_ lhs: RunwaySnapshot, _ rhs: RunwaySnapshot) -> ComparisonResult {
       let result = RunwayDesignator.compare(lhs.name, rhs.name)
       return order == .forward ? result : result.inverted
