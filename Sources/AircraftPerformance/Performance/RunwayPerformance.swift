@@ -4,14 +4,14 @@ public import MeasurementKit
 /// The performance numbers for one runway on one leg.
 ///
 /// Which fields are populated depends on the leg: a takeoff has a Vx climb gradient and no reference
-/// speed, a landing the reverse. Every number keeps its ``Value`` wrapper so a refusal — off the end of
-/// the AFM tables, or a configuration that is not authorized — survives to the readout instead of being
-/// flattened into a plausible-looking number.
+/// speed, a landing the reverse. Every number keeps its ``Value`` wrapper, so that
+/// a readout can say why there is none instead of showing a plausible-looking number.
 public struct RunwayPerformance: Sendable {
   /// Ground run: brake release to liftoff, or touchdown to full stop.
   public let groundRun: Value<Measurement<UnitLength>>
 
-  /// Total distance: over the 50 ft screen on takeoff, from the 50 ft screen on landing.
+  /// The total distance over the screen on takeoff and from it on landing, or the field length
+  /// where the aircraft gives no such distance.
   public let distance: Value<Measurement<UnitLength>>
 
   /// Climb gradient at Vx. Takeoff only.
@@ -39,7 +39,7 @@ public struct RunwayPerformance: Sendable {
     self.VREF = VREF
   }
 
-  /// Creates a result standing in for a calculation that threw.
+  /// Creates a result standing in for a calculation that couldn't be set up.
   ///
   /// - Parameter operation: The leg that was being calculated, which decides which fields exist.
   public init(invalidFor operation: Operation) {
@@ -47,6 +47,26 @@ public struct RunwayPerformance: Sendable {
     distance = .invalid
     climbGradient = operation == .takeoff ? .invalid : nil
     VREF = operation == .landing ? .invalid : nil
+  }
+}
+
+extension RunwayPerformance {
+  /// The numbers of a takeoff report a readout shows.
+  public init(_ report: TakeoffReport) {
+    self.init(
+      groundRun: report.results.takeoffRun.value,
+      distance: report.results.governingLength.value,
+      climbGradient: report.results.takeoffClimbGradient.value
+    )
+  }
+
+  /// The numbers of a landing report a readout shows.
+  public init(_ report: LandingReport) {
+    self.init(
+      groundRun: report.results.landingRun.value,
+      distance: report.results.governingLength.value,
+      VREF: report.results.Vref.value
+    )
   }
 }
 

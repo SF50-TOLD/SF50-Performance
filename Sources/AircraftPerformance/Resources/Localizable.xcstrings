@@ -1,16 +1,232 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@, so there is no figure.": {
+      "comment": "A performance note. The argument lists inputs beyond the values the manual prints.",
+      "extractionState": "manual"
+    },
+    "A contaminant depth of %@ was assumed.": {
+      "comment": "A performance note. The argument is a depth.",
+      "extractionState": "manual"
+    },
+    "A figure comes from %@, which isn’t approved.": {
+      "comment": "A performance note. The argument lists documents.",
+      "extractionState": "manual"
+    },
+    "A figure comes from data marked %@, in %@.": {
+      "comment": "A performance note. The arguments list statuses and documents.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A figure comes from data marked %1$@, in %2$@."
+          }
+        }
+      }
+    },
+    "A figure comes from data marked %@.": {
+      "comment": "A performance note. The argument lists statuses of data.",
+      "extractionState": "manual"
+    },
+    "A figure is extrapolated: %@.": {
+      "comment": "A performance note. The argument lists inputs beyond the values the manual prints.",
+      "extractionState": "manual"
+    },
+    "A figure was computed beyond the data the manual prints for it.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "A value worked out for a figure is past those the manual prints, so the nearest printed value was used.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "Accelerate-stop distance of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accelerate-stop distance of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "An input is above the values the manual prints, so a figure is extrapolated.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "An input is above the values the manual prints, so there is no figure.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "An input is below the values the manual prints, so a figure is extrapolated.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "An input is below the values the manual prints, so there is no figure.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "An obstacle %@ tall stands within the takeoff distance.": {
+      "comment": "A performance note. The argument is the obstacle’s height above the runway.",
+      "extractionState": "manual"
+    },
     "Apple Weather": {
       "comment": "The name of Apple’s weather service.",
       "extractionState": "manual"
+    },
+    "Approach speed additive": {
+      "comment": "A performance adjustment for flying above the reference speed.",
+      "extractionState": "manual"
+    },
+    "Choose %@: %@.": {
+      "comment": "A performance note. The arguments are what to choose and the values.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose %1$@: %2$@."
+          }
+        }
+      }
     },
     "Contamination": {
       "comment": "A distance adjustment for a contaminated runway.",
       "extractionState": "manual"
     },
+    "Crosswind of %@ is above the %@ demonstrated. This isn’t an operating limit.": {
+      "comment": "A performance note. The arguments are the crosswind and the one demonstrated.",
+      "extractionState": "manual"
+    },
+    "Distances are to a height of %@.": {
+      "comment": "A performance note. The argument is a height.",
+      "extractionState": "manual"
+    },
+    "Figures are for a dry runway, not %@, with your safety factor applied.": {
+      "comment": "A performance note. The argument is what is on the runway.",
+      "extractionState": "manual"
+    },
+    "Figures are for a dry runway, not %@. Apply your own factor for it.": {
+      "comment": "A performance note. The argument is what is on the runway.",
+      "extractionState": "manual"
+    },
+    "Go-around climb gradient requirement is not met.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "Gradient from rate of climb": {
+      "comment": "A performance adjustment: a climb gradient derived from a rate of climb.",
+      "extractionState": "manual"
+    },
+    "Landing distance of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landing distance of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "Landing field length of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landing field length of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "Landing lengths are lengthened for the VREF additive by approximation (AC 91-79B).": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "Landing run of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landing run of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "Lengths for a runway condition code already carry a margin, so no safety factor is applied.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
     "NWS": {
       "comment": "The National Weather Service.",
+      "extractionState": "manual"
+    },
+    "No altimeter setting was given, so field elevation is used as the pressure altitude.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No course or wind speed was given, so the climb is figured in still air.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No figure in a headwind: the manual gives none, though it gives one for calm air.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No figure in a tailwind: the manual gives none, though it gives one for calm air.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No figure to climb: in this weather, the manual gives less to the higher altitude than to the lower one.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No figure to climb: the higher altitude isn’t above the lower one.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No figure without a value for “%@”.": {
+      "comment": "A performance note. The argument is the name of an input.",
+      "extractionState": "manual"
+    },
+    "No gust was given, so the wind is taken as steady.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "No length for %@: the limit “%@” doesn’t allow this runway, and the manual gives no length for it.": {
+      "comment": "A performance note. The arguments are what is on the runway and a limit’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No length for %1$@: the limit “%2$@” doesn’t allow this runway, and the manual gives no length for it."
+          }
+        }
+      }
+    },
+    "No length for %@: the manual doesn’t give this length by that code on this surface, so the dry one isn’t shown.": {
+      "comment": "A performance note. The argument is what is on the runway.",
+      "extractionState": "manual"
+    },
+    "No reference speed, so landing lengths aren’t lengthened for the %@ added.": {
+      "comment": "A performance note. The argument is a speed.",
+      "extractionState": "manual"
+    },
+    "No temperature was given, so the standard temperature is used.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "Nothing is chosen for “%@”, so its correction isn’t in these figures.": {
+      "comment": "A performance note. The argument is the axis.",
       "extractionState": "manual"
     },
     "Open-Meteo": {
@@ -19,6 +235,70 @@
     },
     "Performance data couldn’t be loaded.": {
       "comment": "Error description for missing or damaged bundled performance data.",
+      "extractionState": "manual"
+    },
+    "Safety factor": {
+      "comment": "A performance adjustment: the operator's safety factor.",
+      "extractionState": "manual"
+    },
+    "See the manual about %@ (%@).": {
+      "comment": "A performance note. The arguments are the subject and where the manual covers it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the manual about %1$@ (%2$@)."
+          }
+        }
+      }
+    },
+    "Takeoff distance of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takeoff distance of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "Takeoff field length of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takeoff field length of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "Takeoff run of %@ exceeds the available %@.": {
+      "comment": "A performance note. The arguments are the required and available distances.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takeoff run of %1$@ exceeds the available %2$@."
+          }
+        }
+      }
+    },
+    "The climb gradient is derived from the rate of climb.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "The climb over the obstacle couldn’t be checked: the manual doesn’t say what height the takeoff length clears.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "The climb over the obstacle couldn’t be checked: there is no takeoff length to measure it from.": {
+      "comment": "A performance note.",
       "extractionState": "manual"
     },
     "The data file “%@” couldn’t be read: %@": {
@@ -49,6 +329,46 @@
         }
       }
     },
+    "The manual gives a value as a lower limit on the true one.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "The manual gives a value as an upper limit on the true one.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "The manual gives the same length for this runway as for a dry one.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "The manual’s length for this runway, %@, is shorter than dry. The dry one is shown.": {
+      "comment": "A performance note. The argument is a length.",
+      "extractionState": "manual"
+    },
+    "The runway condition code was taken as “%@”.": {
+      "comment": "A performance note. The argument is the name of a runway condition.",
+      "extractionState": "manual"
+    },
+    "The runway’s slope is unknown, so it is taken as level.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "The takeoff climb gradient of %@ is below the %@ needed to clear the obstacle.": {
+      "comment": "A performance note. The arguments are the climb gradient and the gradient required.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The takeoff climb gradient of %1$@ is below the %2$@ needed to clear the obstacle."
+          }
+        }
+      }
+    },
+    "The wind’s direction is unknown, so no headwind or tailwind is counted.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
     "The “%@” data is in an unsupported format (%@).": {
       "comment": "Failure reason for bundled performance data. The arguments are a data package name and its format.",
       "extractionState": "manual",
@@ -73,6 +393,18 @@
         }
       }
     },
+    "There is no climb gradient to compare with the %@ needed.": {
+      "comment": "A performance note. The argument is the gradient required.",
+      "extractionState": "manual"
+    },
+    "There is no figure here. %@": {
+      "comment": "A performance note. The argument is why.",
+      "extractionState": "manual"
+    },
+    "There is no length to compare with the runway.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
     "There’s no data for “%@”. There is data for: %@.": {
       "comment": "Failure reason for performance data. The arguments are an aircraft type identifier and a list of those that have data.",
       "extractionState": "manual",
@@ -84,6 +416,42 @@
           }
         }
       }
+    },
+    "This length is for calm air. The manual gives none for this headwind.": {
+      "comment": "A performance note.",
+      "extractionState": "manual"
+    },
+    "Weight of %@ exceeds the %@ of “%@”.": {
+      "comment": "A performance note. The arguments are a weight, its limit and the limit’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight of %1$@ exceeds the %2$@ of “%3$@”."
+          }
+        }
+      }
+    },
+    "What you gave for %@ isn’t part of these lengths.": {
+      "comment": "A performance note. The argument lists descriptions of the runway.",
+      "extractionState": "manual"
+    },
+    "Your choice of %@ for “%@” isn’t part of these figures.": {
+      "comment": "A performance note. The arguments are the values and the axis.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your choice of %1$@ for “%2$@” isn’t part of these figures."
+          }
+        }
+      }
+    },
+    "Your value for “%@” isn’t part of these figures.": {
+      "comment": "A performance note. The argument is the name of an input.",
+      "extractionState": "manual"
     },
     "advisory": {
       "comment": "A status of data.",
@@ -97,6 +465,14 @@
       "comment": "A status of data.",
       "extractionState": "manual"
     },
+    "compacted snow": {
+      "comment": "What is on a runway.",
+      "extractionState": "manual"
+    },
+    "condition code %@": {
+      "comment": "What is on a runway. The argument is a runway condition code.",
+      "extractionState": "manual"
+    },
     "dry snow": {
       "comment": "What is on a runway.",
       "extractionState": "manual"
@@ -107,6 +483,10 @@
     },
     "lower limit": {
       "comment": "A status of data.",
+      "extractionState": "manual"
+    },
+    "slush or wet snow": {
+      "comment": "What is on a runway.",
       "extractionState": "manual"
     },
     "superseded": {
@@ -128,6 +508,150 @@
     "wet": {
       "comment": "What is on a runway.",
       "extractionState": "manual"
+    },
+    "“%@” allows %@ for “%@”, not %@.": {
+      "comment": "A performance note: a limit’s name, what it allows, its axis and the choice.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” allows %2$@ for “%3$@”, not %4$@."
+          }
+        }
+      }
+    },
+    "“%@” couldn’t be checked. %@": {
+      "comment": "A performance note. The arguments are a limit’s name and why.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” couldn’t be checked. %2$@"
+          }
+        }
+      }
+    },
+    "“%@” is shown in place of “%@”.": {
+      "comment": "A performance note. The arguments are names of lengths.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is shown in place of “%2$@”."
+          }
+        }
+      }
+    },
+    "“%@” of %@ exceeds the %@ of “%@”.": {
+      "comment": "A performance note: a quantity, its value, the limit and the limit’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@ exceeds the %3$@ of “%4$@”."
+          }
+        }
+      }
+    },
+    "“%@” of %@ is above the %@ the manual prints": {
+      "comment": "Part of a performance note. The arguments are the input, its value and the nearest printed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@ is above the %3$@ the manual prints"
+          }
+        }
+      }
+    },
+    "“%@” of %@ is below the %@ of “%@”.": {
+      "comment": "A performance note: a quantity, its value, the limit and the limit’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@ is below the %3$@ of “%4$@”."
+          }
+        }
+      }
+    },
+    "“%@” of %@ is below the %@ the manual prints": {
+      "comment": "Part of a performance note. The arguments are the input, its value and the nearest printed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@ is below the %3$@ the manual prints"
+          }
+        }
+      }
+    },
+    "“%@” of %@ is read at %@.": {
+      "comment": "A performance note. The arguments are the input, its value and the one used.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@ is read at %3$@."
+          }
+        }
+      }
+    },
+    "“%@” of %@ isn’t within “%@”, which excludes the limit itself.": {
+      "comment": "A performance note: a quantity, its value and the limit’s name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@ isn’t within “%3$@”, which excludes the limit itself."
+          }
+        }
+      }
+    },
+    "“%@” of %@, which the manual’s corrections make %@, is above the %@ the manual prints": {
+      "comment": "Part of a performance note. The arguments are the input, its value, the corrected one and the nearest printed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@, which the manual’s corrections make %3$@, is above the %4$@ the manual prints"
+          }
+        }
+      }
+    },
+    "“%@” of %@, which the manual’s corrections make %@, is below the %@ the manual prints": {
+      "comment": "Part of a performance note. The arguments are the input, its value, the corrected one and the nearest printed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@, which the manual’s corrections make %3$@, is below the %4$@ the manual prints"
+          }
+        }
+      }
+    },
+    "“%@” of %@, which the manual’s corrections make %@, is read at %@.": {
+      "comment": "A performance note. The arguments are the input, its value, the corrected one and the one used.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” of %2$@, which the manual’s corrections make %3$@, is read at %4$@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
