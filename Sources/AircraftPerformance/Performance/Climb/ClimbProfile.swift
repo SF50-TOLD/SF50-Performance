@@ -19,9 +19,32 @@ public struct ClimbProfile: Sendable {
   /// Data points sorted by altitude ascending.
   public let dataPoints: [DataPoint]
 
-  public init(dataPoints: [DataPoint], seaLevelPressureInHg: Double) {
+  /// The schedules whose charts don't cover the aircraft's weight, and the nearest weight they do.
+  private let uncoveredWeights: [ProfileType: UncoveredWeight]
+
+  /// Creates a profile from the figures at each altitude.
+  ///
+  /// - Parameters:
+  ///   - dataPoints: The atmosphere and climb figures at each altitude, in any order.
+  ///   - seaLevelPressureInHg: Sea-level pressure for TAS computation.
+  ///   - uncoveredWeights: The schedules whose charts don't cover the aircraft's weight.
+  public init(
+    dataPoints: [DataPoint],
+    seaLevelPressureInHg: Double,
+    uncoveredWeights: [ProfileType: UncoveredWeight] = [:]
+  ) {
     self.dataPoints = dataPoints.sorted { $0.altitudeFt < $1.altitudeFt }
     self.seaLevelPressureInHg = seaLevelPressureInHg
+    self.uncoveredWeights = uncoveredWeights
+  }
+
+  /// How the aircraft's weight falls outside a schedule's charts, or `nil` where they cover it.
+  ///
+  /// Below the lightest charted weight the profile still has figures: the regression model's are
+  /// extrapolated, and the tabular model's are those for the lightest charted weight. Above the
+  /// heaviest it has none.
+  public func uncoveredWeight(for profile: ProfileType) -> UncoveredWeight? {
+    uncoveredWeights[profile]
   }
 
   // MARK: - Interpolation
@@ -75,20 +98,28 @@ public struct ClimbProfile: Sendable {
   }
 
   /// Reads between two figures, or hands back whichever of them the model could not supply.
+  ///
+  /// Between figures of which either was held at the edge of the charts, the reading is marked as
+  /// held too.
   private func between(_ low: Value<Double>, _ high: Value<Double>, fraction: Double)
     -> Value<Double>
   {
-    guard let lowFigure = low.nominal else { return low }
-    guard let highFigure = high.nominal else { return high }
-    return .value(lowFigure + fraction * (highFigure - lowFigure))
+    guard let lowFigure = low.nominalOrClamped else { return low }
+    guard let highFigure = high.nominalOrClamped else { return high }
+    let figure = lowFigure + fraction * (highFigure - lowFigure)
+    if low.isOffscaleHigh || high.isOffscaleHigh { return .offscaleHigh(clamped: figure) }
+    if low.isOffscaleLow || high.isOffscaleLow { return .offscaleLow(clamped: figure) }
+    return .value(figure)
   }
 
   /// Interpolated gradient at a given altitude for a specific profile.
   ///
   /// Returns nil where the profile is empty, or where the performance model had no figure at a
-  /// bracketing altitude — conditions outside the charts, or a hole in them.
+  /// bracketing altitude — conditions outside the charts, or a hole in them. An aircraft
+  /// lighter than the charts cover still has a gradient, as ``uncoveredWeight(for:)`` describes.
   public func gradient(at altitudeFt: Double, profile: ProfileType) -> Double? {
-    interpolateFigure(at: altitudeFt) { $0.climbData(for: profile).gradientFtPerNM }.nominal
+    interpolateFigure(at: altitudeFt) { $0.climbData(for: profile).gradientFtPerNM }
+      .nominalOrClamped
   }
 
   /// Interpolated true airspeed at a given altitude for a specific profile.
@@ -97,7 +128,7 @@ public struct ClimbProfile: Sendable {
   public func trueAirspeed(at altitudeFt: Double, profile: ProfileType) -> Double? {
     interpolateFigure(at: altitudeFt) {
       $0.trueAirspeedKts(profile: profile, seaLevelPressureInHg: seaLevelPressureInHg)
-    }.nominal
+    }.nominalOrClamped
   }
 
   /// The lowest altitude in a band where the model has no gradient, and the refusal saying why.
@@ -122,7 +153,7 @@ public struct ClimbProfile: Sendable {
       let reading = interpolateFigure(at: altitudeFt) {
         $0.climbData(for: profile).gradientFtPerNM
       }
-      if reading.nominal == nil { return (altitudeFt, reading) }
+      if reading.nominalOrClamped == nil { return (altitudeFt, reading) }
       altitudeFt += Self.altitudeStepFt
     }
 
@@ -251,6 +282,27 @@ public struct ClimbProfile: Sendable {
     }
   }
 
+  // MARK: - Uncovered Weight
+
+  /// An aircraft weight the climb charts don't cover, with the nearest weight they do.
+  public enum UncoveredWeight: Sendable, Hashable {
+    /// The aircraft is lighter than the lightest charted weight.
+    case belowLightest(chartedLb: Double)
+
+    /// The aircraft is heavier than the heaviest charted weight.
+    case aboveHeaviest(chartedLb: Double)
+
+    init?(weightLb: Double, chartedLb: ClosedRange<Double>) {
+      if weightLb < chartedLb.lowerBound {
+        self = .belowLightest(chartedLb: chartedLb.lowerBound)
+      } else if weightLb > chartedLb.upperBound {
+        self = .aboveHeaviest(chartedLb: chartedLb.upperBound)
+      } else {
+        return nil
+      }
+    }
+  }
+
   // MARK: - Climb Data
 
   /// Gradient and IAS for a single climb schedule at a single altitude.
@@ -320,20 +372,17 @@ public struct ClimbProfile: Sendable {
     ///
     /// Where the model had no indicated airspeed to convert, its refusal is the answer.
     func trueAirspeedKts(profile: ProfileType, seaLevelPressureInHg: Double) -> Value<Double> {
-      let indicated = climbData(for: profile).indicatedAirspeedKts
-      guard let IASKts = indicated.nominal else { return indicated }
-
       let P = pressureAtAltitude(
         seaLevelPressurePa: seaLevelPressureInHg * inHgToPa,
         altitudeM: altitudeFt * feetToMeters
       )
-      return .value(
+      return climbData(for: profile).indicatedAirspeedKts.map { IASKts in
         AircraftPerformance.trueAirspeed(
           indicatedAirspeedKts: IASKts,
           pressurePa: P,
           temperatureC: outsideAirTemperatureC
         )
-      )
+      }
     }
   }
 

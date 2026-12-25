@@ -166,6 +166,18 @@ struct ClimbProfileTests {
     )
   }
 
+  @Test
+  func `a figure held at the edge of the charts is climbed on`() throws {
+    let profile = makeProfile([
+      (altitudeFt: 0, gradient: .offscaleLow(clamped: 400)),
+      (altitudeFt: 5000, gradient: .offscaleLow(clamped: 300))
+    ])
+
+    #expect(profile.gradient(at: 2500, profile: defaultProfile) == 350)
+    #expect(profile.firstGradientGap(from: 0, to: 5000, profile: defaultProfile) == nil)
+    #expect(profile.distance(from: 0, to: 5000, profile: defaultProfile) != nil)
+  }
+
   // MARK: - gradient(at:profile:)
 
   @Test

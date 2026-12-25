@@ -51,6 +51,15 @@ struct BoundsChecker: Sendable {
   /// The en route obstacle climb gradient tables, keyed as ``enrouteClimbData`` is.
   private let obstacleClimbGradientData: [Bool: DataTable]
 
+  /// The weights each climb schedule's gradient table covers.
+  var climbWeightsLb: [ClimbProfile.ProfileType: ClosedRange<Double>] {
+    Self.climbWeightsLb(
+      takeoff: takeoffClimbGradientData,
+      obstacle: obstacleClimbGradientData,
+      enroute: enrouteClimbData.compactMapValues { $0[.gradient] }
+    )
+  }
+
   init(data: AircraftData, definition: any AircraftDefinition) throws {
     let loader = DataTableLoader(data: data)
     takeoffRunData = try loader.loadTakeoffRunData()
@@ -79,6 +88,29 @@ struct BoundsChecker: Sendable {
     obstacleClimbGradientData = try schedules.reduce(into: [:]) { tables, schedule in
       tables[schedule.0] = try loader.loadEnrouteObstacleClimbGradientData(names: schedule.1)
     }
+  }
+
+  /// The weights each climb schedule's gradient table covers, given the tables.
+  ///
+  /// - Parameters:
+  ///   - takeoff: The takeoff climb gradient table.
+  ///   - obstacle: The en route obstacle climb gradient tables, keyed by whether each is the
+  ///     ice-contaminated one.
+  ///   - enroute: The en route climb gradient tables, keyed the same way.
+  static func climbWeightsLb(
+    takeoff: DataTable,
+    obstacle: [Bool: DataTable],
+    enroute: [Bool: DataTable]
+  ) -> [ClimbProfile.ProfileType: ClosedRange<Double>] {
+    var weights: [ClimbProfile.ProfileType: ClosedRange<Double>] = [:]
+    weights[.takeoff] = takeoff.domain(of: .weight)
+    for (iceContaminated, table) in obstacle {
+      weights[.enrouteObstacle(antiIce: iceContaminated)] = table.domain(of: .weight)
+    }
+    for (iceContaminated, table) in enroute {
+      weights[.enroute(antiIce: iceContaminated)] = table.domain(of: .weight)
+    }
+    return weights
   }
 
   /// Returns the bounds status for takeoff parameters.
