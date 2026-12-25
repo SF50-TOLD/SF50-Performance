@@ -214,6 +214,45 @@ struct TabularModelEdgeCaseTests {
     )
   }
 
+  /// The en route climb charts start at 4,500 lb. A lighter aircraft climbs better, so the figures
+  /// for that weight are conservative, and are marked as standing in for its own.
+  @Test(arguments: [false, true])
+  func `en route climb is held at the lightest charted weight`(iceProtection: Bool) throws {
+    func model(weight: Double, temperature: Double = 5) throws -> TabularPerformanceModel {
+      try TabularPerformanceModel(
+        conditions: Helper.createTestConditions(temperature: temperature),
+        configuration: Helper.createTestConfiguration(
+          weight: weight,
+          iceProtection: iceProtection
+        ),
+        runway: Helper.createTestRunway(),
+        notam: nil,
+        aircraft: .sf50(.g1)
+      )
+    }
+    let light = try model(weight: 4200),
+      charted = try model(weight: 4500)
+
+    #expect(
+      light.enrouteClimbGradientFtNM
+        == .offscaleLow(clamped: charted.enrouteClimbGradientFtNM.nominal)
+    )
+    #expect(
+      light.enrouteClimbRateFtMin
+        == .offscaleLow(clamped: charted.enrouteClimbRateFtMin.nominal)
+    )
+    #expect(
+      light.enrouteClimbSpeedKIAS
+        == .offscaleLow(clamped: charted.enrouteClimbSpeedKIAS.nominal)
+    )
+    #expect(light.enrouteClimbUncoveredWeight == .belowLightest(chartedLb: 4500))
+    #expect(charted.enrouteClimbUncoveredWeight == nil)
+
+    // Climb worsens past the hot end of the charts, so a light aircraft gets no figure there.
+    let hot = try model(weight: 4200, temperature: 60)
+    #expect(hot.enrouteClimbGradientFtNM == .offscaleHigh(clamped: nil))
+  }
+
   // MARK: - Boundary Condition Tests
 
   @Test

@@ -6,12 +6,15 @@
 
 - `ClimbProfile.uncoveredWeight(for:)`, the charted weight nearest an aircraft whose weight the
   climb charts don't cover
+- `PerformanceModel.enrouteClimbUncoveredWeight`, the same for the en route climb figures
 
 ### Changed
 
 - A climb profile for an aircraft lighter than the climb charts cover has figures: the
   regression model extrapolates to its weight, and the tabular model gives those for the lightest
   charted weight, marked offscale low
+- `enrouteClimbGradientFtNM`, `enrouteClimbRateFtMin` and `enrouteClimbSpeedKIAS` have figures
+  below the lightest charted weight in the same way
 
 ### Fixed
 

@@ -186,6 +186,14 @@ struct BoundsChecker: Sendable {
     )
   }
 
+  /// The weights an en route climb figure's table covers, or `nil` where the manual has no such
+  /// table.
+  func enrouteClimbWeightsLb(for quantity: EnrouteClimbQuantity, iceContaminated: Bool)
+    -> ClosedRange<Double>?
+  {
+    enrouteClimbData[iceContaminated]?[quantity]?.domain(of: .weight)
+  }
+
   /// Returns the bounds status for takeoff climb parameters.
   ///
   /// The takeoff climb tables stop at 10,000 ft. A climb profile asks for the takeoff gradient

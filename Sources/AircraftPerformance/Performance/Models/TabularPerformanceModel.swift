@@ -75,15 +75,21 @@ final class TabularPerformanceModel: BasePerformanceModel {
   // MARK: - En Route Climb
 
   override var enrouteClimbGradientFtNM: Value<Double> {
-    enrouteClimbGradientData?.value(for: enrouteInputs) ?? .notAvailable
+    enrouteClimbFigure(from: enrouteClimbGradientData)
   }
 
   override var enrouteClimbRateFtMin: Value<Double> {
-    enrouteClimbRateData?.value(for: enrouteInputs) ?? .notAvailable
+    enrouteClimbFigure(from: enrouteClimbRateData)
   }
 
   override var enrouteClimbSpeedKIAS: Value<Double> {
-    enrouteClimbSpeedData?.value(for: enrouteInputs) ?? .notAvailable
+    enrouteClimbFigure(from: enrouteClimbSpeedData)
+  }
+
+  override var enrouteClimbUncoveredWeight: ClimbProfile.UncoveredWeight? {
+    enrouteClimbGradientData?.domain(of: .weight).flatMap {
+      .init(weightLb: weight, chartedLb: $0)
+    }
   }
 
   // MARK: - Initializer
@@ -214,6 +220,16 @@ extension TabularPerformanceModel {
   /// as an answer the AFM stands behind rather than an offscale one.
   private var chartElevation: Double {
     Swift.max(altitude, Self.seaLevelFt)
+  }
+
+  /// Reads an en route climb figure, holding a light aircraft at the lightest weight its table
+  /// covers.
+  ///
+  /// A lighter aircraft climbs better, so the held climb is conservative. It comes back as the
+  /// `clamped` payload of an offscale result, as does the speed that goes with it. Altitude,
+  /// temperature and a heavy weight are not held, since the climb worsens past the top of each.
+  private func enrouteClimbFigure(from table: DataTable?) -> Value<Double> {
+    table?.value(for: enrouteInputs, clamping: [.weight: .clampLow]) ?? .notAvailable
   }
 
   /// Reads a takeoff or landing figure, which the manual does not authorize at an airport outside

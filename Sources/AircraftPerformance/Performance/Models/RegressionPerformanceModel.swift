@@ -115,6 +115,10 @@ final class RegressionPerformanceModel: BasePerformanceModel {
     evaluateEnrouteClimb(enrouteClimbSpeedEquation, for: .speed)
   }
 
+  override var enrouteClimbUncoveredWeight: ClimbProfile.UncoveredWeight? {
+    enrouteClimbWeightsLb(for: .gradient).flatMap { .init(weightLb: weight, chartedLb: $0) }
+  }
+
   // MARK: - Balked Landing Climb
 
   override var balkedLandingClimbGradientFtNM: Value<Double> {
@@ -259,11 +263,12 @@ extension RegressionPerformanceModel {
   }
 
   /**
-   * Evaluates an en route climb equation, refusing outside the envelope its table covers.
+   * Evaluates an en route climb equation, refusing outside the altitudes, temperatures and heavy
+   * weights its table covers.
    *
-   * Extrapolation is the regression model's business, but these fits turn once past the conditions
-   * they were made from: at temperatures a climb can be planned in, the ice-contaminated
-   * gradient reports a descent. A figure like that is not an estimate the model can stand behind,
+   * Extrapolation is the regression model's business, and below the lightest charted weight these
+   * fits go on climbing better as the aircraft gets lighter. Past the other edges they turn: at
+   * temperatures a climb can be planned in, the ice-contaminated gradient reports a descent. A figure like that is not an estimate the model can stand behind,
    * so it reports nothing instead — with a sign check behind the envelope check, since a
    * non-positive climb is nonsense wherever it comes from.
    */
@@ -274,7 +279,7 @@ extension RegressionPerformanceModel {
     guard let equation else { return .notAvailable }
     let status = boundsChecker.enrouteClimbBoundsStatus(
       for: quantity,
-      weight: weight,
+      weight: max(weight, enrouteClimbWeightsLb(for: quantity)?.lowerBound ?? weight),
       altitude: altitude,
       temperature: temperature,
       iceContaminated: configuration.iceProtection
@@ -284,6 +289,17 @@ extension RegressionPerformanceModel {
     let result = evaluate(equation)
     guard let climb = result.nominal, climb > 0 else { return .notAvailable }
     return result
+  }
+
+  /// The weights the table for an en route climb figure covers, on the schedule the configuration
+  /// flies.
+  private func enrouteClimbWeightsLb(for quantity: BoundsChecker.EnrouteClimbQuantity)
+    -> ClosedRange<Double>?
+  {
+    boundsChecker.enrouteClimbWeightsLb(
+      for: quantity,
+      iceContaminated: configuration.iceProtection
+    )
   }
 
   /// Evaluates a logistic equation with the current input conditions.

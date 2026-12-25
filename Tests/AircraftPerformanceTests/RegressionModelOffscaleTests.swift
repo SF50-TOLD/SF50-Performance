@@ -6,19 +6,22 @@ import Testing
 @Suite
 struct `Regression Model Offscale Detection` {
 
-  private static func model(temperature: Double, iceProtection: Bool)
-    throws -> RegressionPerformanceModel
-  {
+  private static func model(
+    weight: Double = 5200,
+    temperature: Double,
+    iceProtection: Bool,
+    aircraft: Aircraft = .sf50(.g1)
+  ) throws -> RegressionPerformanceModel {
     let runway = Helper.createTestRunway()
     return try RegressionPerformanceModel(
       conditions: Helper.createTestConditions(temperature: temperature),
       configuration: Helper.createTestConfiguration(
-        weight: 5200,
+        weight: weight,
         iceProtection: iceProtection
       ),
       runway: runway,
       notam: nil,
-      aircraft: .sf50(.g1)
+      aircraft: aircraft
     )
   }
 
@@ -635,5 +638,37 @@ struct `Regression Model Offscale Detection` {
     let rate = try #require(model.enrouteClimbRateFtMin.nominal)
     #expect(gradient > 0)
     #expect(rate > 0)
+  }
+
+  /// The en route climb charts start at 4,500 lb, which a light SF50 climbs below.
+  @Test(arguments: [false, true])
+  func `en route climb extrapolates below the lightest charted weight`(iceProtection: Bool) throws {
+    for aircraft in [Aircraft.sf50(.g1), .sf50(.g2(updatedThrustSchedule: false)), .sf50(.g2Plus)] {
+      let models = try [4500.0, 4200, 3700].map {
+        try Self.model(
+          weight: $0,
+          temperature: 5,
+          iceProtection: iceProtection,
+          aircraft: aircraft
+        )
+      }
+      let gradients = try models.map { try #require($0.enrouteClimbGradientFtNM.nominal) },
+        rates = try models.map { try #require($0.enrouteClimbRateFtMin.nominal) }
+      #expect(gradients[0] < gradients[1] && gradients[1] < gradients[2])
+      #expect(rates[0] < rates[1] && rates[1] < rates[2])
+      #expect(models.allSatisfy { $0.enrouteClimbSpeedKIAS.nominal != nil })
+      #expect(
+        models.map(\.enrouteClimbUncoveredWeight) == [
+          nil, .belowLightest(chartedLb: 4500), .belowLightest(chartedLb: 4500)
+        ]
+      )
+    }
+  }
+
+  @Test
+  func `en route climb above the heaviest charted weight is not available`() throws {
+    let model = try Self.model(weight: 6100, temperature: 5, iceProtection: false)
+    #expect(model.enrouteClimbGradientFtNM == .notAvailable)
+    #expect(model.enrouteClimbUncoveredWeight == .aboveHeaviest(chartedLb: 6000))
   }
 }
