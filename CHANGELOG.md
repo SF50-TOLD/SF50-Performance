@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- `ClimbProfile.uncoveredWeight(for:)`, the charted weight nearest an aircraft whose weight the
+  climb charts don't cover
+
+### Changed
+
+- A climb profile for an aircraft lighter than the climb charts cover has figures: the
+  regression model extrapolates to its weight, and the tabular model gives those for the lightest
+  charted weight, marked offscale low
+
 ### Fixed
 
 - The regression model's climb profile reports conditions off the charts as offscale high or low

@@ -15,6 +15,11 @@ public enum ClimbProfileGenerator {
   /// alone would let a level thousands of feet above a chart's edge erase the band the chart does
   /// cover; reading them closely puts the edge of the profile within a step of the chart's own.
   ///
+  /// An aircraft lighter than the charts cover still gets a profile, since it climbs better than
+  /// the lightest they do cover: the regression model extrapolates to its weight, and the tabular
+  /// model gives the lightest charted weight's figures, marked as offscale.
+  /// ``ClimbProfile/uncoveredWeight(for:)`` says when that is so.
+  ///
   /// - Parameters:
   ///   - windsAloft: Atmospheric observations at various altitudes.
   ///   - weightLb: Aircraft weight in pounds.
@@ -41,7 +46,13 @@ public enum ClimbProfileGenerator {
       makeDataPoint(obs: obs, weightLb: weightLb, source: source, definition: definition)
     }
 
-    return ClimbProfile(dataPoints: dataPoints, seaLevelPressureInHg: seaLevelPressureInHg)
+    return ClimbProfile(
+      dataPoints: dataPoints,
+      seaLevelPressureInHg: seaLevelPressureInHg,
+      uncoveredWeights: source.chartedWeightsLb.compactMapValues {
+        .init(weightLb: weightLb, chartedLb: $0)
+      }
+    )
   }
 
   // MARK: - Private
@@ -246,6 +257,9 @@ public enum ClimbProfileGenerator {
   /// kind of no-answer it was matters downstream: conditions outside the charts read differently
   /// to a hole in them, and both read differently to an equation that could not be evaluated.
   private protocol EquationSource {
+    /// The weights each climb schedule's charts cover.
+    var chartedWeightsLb: [ClimbProfile.ProfileType: ClosedRange<Double>] { get }
+
     func takeoffClimbGradient(weight: Double, altitude: Double, temperature: Double)
       -> Value<Double>
     func takeoffClimbSpeed(weight: Double, altitude: Double) -> Value<Double>
@@ -271,11 +285,15 @@ public enum ClimbProfileGenerator {
 
   // MARK: - Regression Source
 
-  /// The fitted equations stand behind a figure only inside the charts they were fitted to, and
-  /// only where it is a climb: past either edge they extrapolate into gradients the AFM shows
-  /// going negative, or invent a climb where the AFM shows a descent. Off the charts reads as
-  /// offscale, and a descent as no answer.
+  /// The fitted equations stand behind a figure only where it is a climb, and only inside the
+  /// altitudes and temperatures of the charts they were fitted to: past those they extrapolate into
+  /// gradients the AFM shows going negative, or invent a climb where the AFM shows a descent. Off
+  /// the charts reads as offscale, and a descent as no answer. Below the lightest charted weight the
+  /// fitted gradient keeps rising as the aircraft gets lighter, as a real one does, so there the
+  /// equations are extrapolated.
   private struct RegressionSource: EquationSource {
+    let chartedWeightsLb: [ClimbProfile.ProfileType: ClosedRange<Double>]
+
     private let boundsChecker: BoundsChecker
     private let takeoffGradientEq: RegressionEquation
     private let takeoffSpeedEq: RegressionEquation?
@@ -287,6 +305,7 @@ public enum ClimbProfileGenerator {
 
     init(data: AircraftData, definition: any AircraftDefinition) throws {
       boundsChecker = try BoundsChecker(data: data, definition: definition)
+      chartedWeightsLb = boundsChecker.climbWeightsLb
       let loader = RegressionEquationLoader(data: data),
         schedules = schedules(of: definition)
       takeoffGradientEq = try loader.loadTakeoffClimbGradientEquation()
@@ -322,11 +341,17 @@ public enum ClimbProfileGenerator {
       }
     }
 
+    /// The weight a schedule's bounds are checked at: the aircraft's, or the lightest charted one
+    /// if that is heavier, so that a light aircraft isn't refused.
+    private func boundsWeight(_ weight: Double, for profile: ClimbProfile.ProfileType) -> Double {
+      max(weight, chartedWeightsLb[profile]?.lowerBound ?? weight)
+    }
+
     func takeoffClimbGradient(weight: Double, altitude: Double, temperature: Double)
       -> Value<Double>
     {
       let status = boundsChecker.takeoffClimbBoundsStatus(
-        weight: weight,
+        weight: boundsWeight(weight, for: .takeoff),
         altitude: altitude,
         temperature: temperature
       )
@@ -351,7 +376,7 @@ public enum ClimbProfileGenerator {
         let obstacleGradientEq = obstacleGradientEqs[iceContaminated]
       else { return .notAvailable }
       let status = boundsChecker.obstacleClimbBoundsStatus(
-        weight: weight,
+        weight: boundsWeight(weight, for: .enrouteObstacle(antiIce: iceContaminated)),
         altitude: altitude,
         temperature: temperature,
         iceContaminated: iceContaminated
@@ -425,7 +450,7 @@ public enum ClimbProfileGenerator {
       Self.refusal(
         for: boundsChecker.enrouteClimbBoundsStatus(
           for: quantity,
-          weight: weight,
+          weight: boundsWeight(weight, for: .enroute(antiIce: iceContaminated)),
           altitude: altitude,
           temperature: temperature,
           iceContaminated: iceContaminated
@@ -437,6 +462,8 @@ public enum ClimbProfileGenerator {
   // MARK: - Tabular Source
 
   private struct TabularSource: EquationSource {
+    let chartedWeightsLb: [ClimbProfile.ProfileType: ClosedRange<Double>]
+
     private let takeoffGradientTable: DataTable
     private let takeoffSpeedTable: DataTable?
 
@@ -465,18 +492,21 @@ public enum ClimbProfileGenerator {
         tables[schedule.iceContaminated] =
           try tableLoader.loadEnrouteClimbSpeedData(names: schedule.names)
       }
+      chartedWeightsLb = BoundsChecker.climbWeightsLb(
+        takeoff: takeoffGradientTable,
+        obstacle: obstacleGradientTables,
+        enroute: enrouteGradientTables
+      )
     }
 
-    /// Reads a table, and asks for no clamping.
+    /// Reads a table, holding a light aircraft at the lightest weight it covers.
     ///
-    /// `DataTable` can hold an input at its low edge and hand back that edge's figure as the
-    /// `clamped` payload of an offscale result, which is conservative and honest. Nothing here
-    /// can carry it: the profile is read through `gradient(at:profile:)`, which answers in a bare
-    /// `Double`, so a substituted figure would arrive at the climb integration indistinguishable
-    /// from one the chart covered. Until a readout can say a figure came from the edge of a
-    /// chart, the table is asked only for what it actually holds.
+    /// A lighter aircraft climbs better, so the held figure is conservative. It comes back as the
+    /// `clamped` payload of an offscale result, and ``ClimbProfile/uncoveredWeight(for:)`` reports
+    /// it to a readout. Altitude and temperature are not held, and neither is a heavy weight, since
+    /// the climb worsens past the top of each.
     private func tableValue(_ table: DataTable, inputs: [TableInput: Double]) -> Value<Double> {
-      table.value(for: inputs)
+      table.value(for: inputs, clamping: [.weight: .clampLow])
     }
 
     func takeoffClimbGradient(weight: Double, altitude: Double, temperature: Double)

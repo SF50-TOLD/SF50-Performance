@@ -182,15 +182,32 @@ final class DataTable: Sendable {
   ///   - clamping: The clamping mode for every input.
   /// - Returns: The result ``value(for:clamping:)`` gives for the inputs in column order.
   func value(for inputs: [TableInput: Double], clamping: Clamping = .none) -> Value<Double> {
-    let positional = positionalInputs(inputs).enumerated().map { dimension, input in
-      dimMin[dimension] == dimMax[dimension] ? dimMin[dimension] : input
-    }
-    return value(for: positional, clamping: Array(repeating: clamping, count: nInputs))
+    value(for: singleValueColumnsHeld(inputs), clamping: Array(repeating: clamping, count: nInputs))
+  }
+
+  /// Interpolates an output value for named inputs, clamping only some of them.
+  ///
+  /// - Parameters:
+  ///   - inputs: A value for every input the table's columns hold; others are ignored.
+  ///   - clamping: The clamping mode for each input that has one; the rest are not clamped.
+  /// - Returns: The result ``value(for:clamping:)`` gives for the inputs in column order.
+  func value(for inputs: [TableInput: Double], clamping: [TableInput: Clamping]) -> Value<Double> {
+    value(
+      for: singleValueColumnsHeld(inputs),
+      clamping: columns.map { column in column.flatMap { clamping[$0] } ?? .none }
+    )
   }
 
   /// The values the table covers for an input, or `nil` if it has no column for it.
   func domain(of input: TableInput) -> ClosedRange<Double>? {
     columns.firstIndex(of: input).map { dimMin[$0]...dimMax[$0] }
+  }
+
+  /// The inputs in column order, with each column that holds a single value held at it.
+  private func singleValueColumnsHeld(_ inputs: [TableInput: Double]) -> [Double] {
+    positionalInputs(inputs).enumerated().map { dimension, input in
+      dimMin[dimension] == dimMax[dimension] ? dimMin[dimension] : input
+    }
   }
 
   private func positionalInputs(_ inputs: [TableInput: Double]) -> [Double] {

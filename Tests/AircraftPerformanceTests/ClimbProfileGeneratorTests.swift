@@ -313,6 +313,96 @@ struct ClimbProfileGeneratorTests {
     #expect(profile.gradient(at: 14_250, profile: .enrouteObstacle(antiIce: false)) == nil)
   }
 
+  // MARK: - Weights off the charts
+
+  /// The climb charts start at 4,500 lb, which a light SF50 lands below.
+  private func makeProfile(
+    weightLb: Double,
+    useRegressionModel: Bool,
+    aircraft: Aircraft = .sf50(.g2(updatedThrustSchedule: false))
+  ) throws -> ClimbProfile {
+    try ClimbProfileGenerator.generate(
+      windsAloft: makeWindsAloft(altitudes: [2000, 5000, 10000]),
+      weightLb: weightLb,
+      aircraft: aircraft,
+      seaLevelPressureInHg: 29.92,
+      useRegressionModel: useRegressionModel
+    )
+  }
+
+  @Test(arguments: [
+    Aircraft.sf50(.g1), .sf50(.g2(updatedThrustSchedule: false)), .sf50(.g2Plus)
+  ])
+  func `regression climbs better the lighter the aircraft is, below the lightest charted weight`(
+    aircraft: Aircraft
+  ) throws {
+    let weightsLb = [4500.0, 4300, 4100, 3900, 3700]
+    let profiles = try weightsLb.map {
+      try makeProfile(weightLb: $0, useRegressionModel: true, aircraft: aircraft)
+    }
+
+    for profileType: ClimbProfile.ProfileType in [
+      .takeoff,
+      .enrouteObstacle(antiIce: false),
+      .enrouteObstacle(antiIce: true),
+      .enroute(antiIce: false),
+      .enroute(antiIce: true)
+    ] {
+      for altitudeFt in [5000.0, 10000] {
+        let gradients = try profiles.map {
+          try #require($0.gradient(at: altitudeFt, profile: profileType))
+        }
+        #expect(
+          zip(gradients, gradients.dropFirst()).allSatisfy(<),
+          "\(profileType) at \(altitudeFt) ft: \(gradients)"
+        )
+      }
+    }
+  }
+
+  @Test
+  func `tabular holds a light aircraft at the lightest charted weight, and marks the figure`()
+    throws
+  {
+    let light = try makeProfile(weightLb: 4200, useRegressionModel: false),
+      lightestCharted = try makeProfile(weightLb: 4500, useRegressionModel: false)
+
+    for profileType: ClimbProfile.ProfileType in [
+      .takeoff, .enrouteObstacle(antiIce: false), .enroute(antiIce: false)
+    ] {
+      let charted = try #require(lightestCharted.gradient(at: 5000, profile: profileType))
+      #expect(light.gradient(at: 5000, profile: profileType) == charted)
+      let point = try #require(light.dataPoints.first { $0.altitudeFt == 5000 })
+      #expect(
+        point.climbData(for: profileType).gradientFtPerNM == .offscaleLow(clamped: charted)
+      )
+    }
+  }
+
+  @Test(arguments: [true, false])
+  func `neither model offers a climb above the heaviest charted weight`(useRegressionModel: Bool)
+    throws
+  {
+    let profile = try makeProfile(weightLb: 6100, useRegressionModel: useRegressionModel)
+    let profileType = ClimbProfile.ProfileType.enrouteObstacle(antiIce: false)
+
+    let gap = try #require(profile.firstGradientGap(from: 5000, to: 6000, profile: profileType))
+    #expect(gap.reason == .offscaleHigh(clamped: nil))
+    #expect(profile.uncoveredWeight(for: profileType) == .aboveHeaviest(chartedLb: 6000))
+  }
+
+  @Test(arguments: [true, false])
+  func `the profile names the charted weight a light aircraft is below`(useRegressionModel: Bool)
+    throws
+  {
+    let profileType = ClimbProfile.ProfileType.enrouteObstacle(antiIce: false)
+    let light = try makeProfile(weightLb: 4200, useRegressionModel: useRegressionModel),
+      charted = try makeProfile(weightLb: 5000, useRegressionModel: useRegressionModel)
+
+    #expect(light.uncoveredWeight(for: profileType) == .belowLightest(chartedLb: 4500))
+    #expect(charted.uncoveredWeight(for: profileType) == nil)
+  }
+
   @Test
   func `regression names the side of the charts a temperature is off`() throws {
     let profile = try ClimbProfileGenerator.generate(
