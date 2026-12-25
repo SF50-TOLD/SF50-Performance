@@ -40,6 +40,14 @@ public protocol PerformanceModel {
   /// En route climb speed in knots indicated airspeed.
   var enrouteClimbSpeedKIAS: Value<Double> { get }
 
+  /// How the aircraft's weight falls outside the en route climb charts, or `nil` where they cover
+  /// it.
+  ///
+  /// Below the lightest charted weight there are still climb figures: the regression model's are
+  /// extrapolated, and the tabular model's are those for the lightest charted weight, marked as
+  /// offscale. Above the heaviest there are none.
+  var enrouteClimbUncoveredWeight: ClimbProfile.UncoveredWeight? { get }
+
   /// Whether takeoff inputs are below the minimum AFM table bounds.
   var takeoffInputsOffscaleLow: Bool { get }
 
@@ -55,4 +63,8 @@ public protocol PerformanceModel {
   /// Computes the adjusted distance and breakdown for a given target.
   func computeDistance(for target: DistanceTarget)
     -> (value: Value<Double>, breakdown: DistanceBreakdown)
+}
+
+extension PerformanceModel {
+  public var enrouteClimbUncoveredWeight: ClimbProfile.UncoveredWeight? { nil }
 }
