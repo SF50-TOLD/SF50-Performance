@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The regression model's climb profile reports conditions off the charts as offscale high or low
+  rather than not available
+
 ## [2.0.1] - 2026-11-08
 
 ### Fixed
