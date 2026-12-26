@@ -35,6 +35,8 @@ public struct PerformanceNote: Sendable, Hashable {
         direction == .high || isExtrapolated ? .warning : .info
       case .runwayConditionNotApplied(_, let isOfSize, _):
         isOfSize ? .warning : .info
+      case .levelRunwayLength(_, let isAdverse):
+        isAdverse ? .warning : .info
       case .dataNotApproved(let statuses, _):
         statuses.isDisjoint(with: [.unverified, .superseded]) ? .info : .warning
       case .assumed(let assumption):
@@ -95,6 +97,10 @@ public struct PerformanceNote: Sendable, Hashable {
     /// The length is the one for calm air: the package gives none for this headwind, though it may
     /// for a lighter one.
     case stillAirLength
+
+    /// The length is the one for a level runway: the package corrects none for this slope, positive
+    /// uphill. `isAdverse` says the slope lengthens the distance.
+    case levelRunwayLength(slope: Measurement<UnitSlope>, isAdverse: Bool)
 
     /// There is no time, fuel or distance to climb between two altitudes.
     case noClimb(NoClimb)
@@ -238,6 +244,7 @@ public struct PerformanceNote: Sendable, Hashable {
         case .noFigureInWind: .noFigureInWind
         case .noLengthForCondition: .noLengthForCondition
         case .stillAirLength: .stillAirLength
+        case .levelRunwayLength: .levelRunwayLength
         case .noClimb: .noClimb
         case .noFigure: .noFigure
         case .offscale(let direction, _, _): direction == .high ? .offscaleHigh : .offscaleLow

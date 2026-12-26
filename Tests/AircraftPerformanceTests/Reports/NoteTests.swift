@@ -5,9 +5,9 @@ import Testing
 
 @testable import AircraftPerformance
 
-private func codes(_ notes: [PerformanceNote]) -> [String] { notes.map(\.code) }
+func codes(_ notes: [PerformanceNote]) -> [String] { notes.map(\.code) }
 
-private func note(_ code: String, in notes: [PerformanceNote]) throws -> PerformanceNote {
+func note(_ code: String, in notes: [PerformanceNote]) throws -> PerformanceNote {
   try #require(notes.first { $0.code == code }, "\(codes(notes))")
 }
 
@@ -83,7 +83,8 @@ struct `Report notes` {
     #expect(
       PerformanceNote.Code.allCases.map(\.rawValue) == [
         "choice_required", "missing_input", "no_figure_in_wind", "no_length_for_condition",
-        "still_air_length", "no_climb", "no_figure", "offscale_high", "offscale_low",
+        "still_air_length", "level_runway_length",
+        "no_climb", "no_figure", "offscale_high", "offscale_low",
         "runway_condition_not_applied",
         "runway_condition_shorter_than_dry", "runway_condition_unchanged",
         "runway_condition_length_substituted", "runway_condition_not_shown", "assumed_depth",

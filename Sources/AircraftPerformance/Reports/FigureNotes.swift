@@ -15,6 +15,7 @@ protocol ReportedFigure {
   var assumedScreen: Measurement<UnitLength>? { get }
   var noClimb: PerformanceNote.NoClimb? { get }
   var isStillAir: Bool { get }
+  var uncorrectedSlope: (slope: Measurement<UnitSlope>, isAdverse: Bool)? { get }
   var windRefusal: PerformanceNote.WindDirectionAlong? { get }
   var noConditionLength: (Contamination, PerformanceNote.NoConditionLength)? { get }
   var carriesOwnMargin: Bool { get }
@@ -168,6 +169,9 @@ extension ReportedFigure {
   private func policyKinds(_ operatorPolicies: PerformancePolicies) -> [PerformanceNote.Kind] {
     var kinds = [PerformanceNote.Kind]()
     if isStillAir { kinds.append(.stillAirLength) }
+    if let (slope, isAdverse) = uncorrectedSlope, number.nominal != nil {
+      kinds.append(.levelRunwayLength(slope: slope, isAdverse: isAdverse))
+    }
     if let assumedScreen, hasFigure { kinds.append(.screenHeightAssumed(assumedScreen)) }
     if carriesOwnMargin && operatorPolicies.hasSafetyFactor {
       kinds.append(.rwyCCSafetyFactorNotApplied)

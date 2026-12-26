@@ -6,7 +6,7 @@ import RealModule
 struct ReportBuilder {
   private let calculator: PerformanceCalculator
   private let request: RunwayRequest
-  private let phase: Phase
+  let phase: Phase
 
   /// The configuration's identities.
   private let identities: Set<Identity>
@@ -17,13 +17,13 @@ struct ReportBuilder {
   private let origins: [Variable: InputOrigin]
 
   /// Why the runway can't be described to the aircraft, which is every field's refusal.
-  private let runwayRefusal: Refusal?
+  let runwayRefusal: Refusal?
 
   private let choices: ResolvedChoices?
-  private let context: ReportContext
+  let context: ReportContext
 
   private var aircraft: Aircraft { calculator.aircraft }
-  private var package: PerformancePackage { aircraft.package }
+  var package: PerformancePackage { aircraft.package }
   private var policies: PerformancePolicies { calculator.policies }
 
   private var pressureAltitude: Measurement<UnitLength> {
@@ -368,7 +368,7 @@ extension ReportBuilder {
     calculation.evaluate(identity, unless: runwayRefusal)
   }
 
-  private func reportFigure<UnitType: Dimension>(
+  func reportFigure<UnitType: Dimension>(
     _ field: ReportField,
     _ identity: Identity,
     _ calculation: Calculation
@@ -664,7 +664,7 @@ extension ReportBuilder {
   }
 
   private func dryLength(beside length: ReportFigure<UnitLength>, _ figure: Figure) -> Double? {
-    let read = length.isStillAir ? stillAir(of: calculation) ?? calculation : calculation
+    let read = calculation.inConditions(of: length)
     guard let runway = read.runway else { return nil }
     return read.dryComputation(beside: figure, runway, from: nil).figure.meters
   }
@@ -765,58 +765,6 @@ extension ReportBuilder {
   }
 }
 
-// MARK: - Still air
-
-extension ReportBuilder {
-  /// Whether the package declares that performance worsens with less headwind and more tailwind.
-  private var isHeadwindSafe: Bool {
-    package.variables[Variable.headwind.rawValue]?.worse == .lower
-      && package.variables[Variable.tailwind.rawValue]?.worse == .higher
-  }
-
-  /// A length as a calculation gives it, or where the package gives one only in still air: the
-  /// still-air one in a headwind, where the package says a headwind is the safe side of the wind,
-  /// else none, noted as refused for the wind.
-  private func lengthFigure(_ field: ReportField, _ identity: Identity, _ read: Calculation)
-    -> ReportFigure<UnitLength>
-  {
-    var length: ReportFigure<UnitLength> = reportFigure(field, identity, read)
-    guard runwayRefusal == nil, length.figure?.refusal?.kind == .noData,
-      let calm = stillAir(of: read)
-    else { return length }
-    let still = calm.evaluate(identity, judgingLimitsAt: read)
-    guard still.refusal == nil else { return length }
-    let isHeadwind = read.inputs.windComponents().headwind > 0
-    guard isHeadwind && isHeadwindSafe else {
-      length.windRefusal = isHeadwind ? .headwind : .tailwind
-      return length
-    }
-    var shown = ReportFigure<UnitLength>(
-      field: field,
-      identity: identity,
-      figure: still,
-      of: calm,
-      context: context
-    )
-    shown.isStillAir = true
-    return shown
-  }
-
-  /// A calculation without wind along the runway, or nil where it has none to take away.
-  private func stillAir(of read: Calculation) -> Calculation? {
-    let wind = read.inputs.windComponents()
-    guard wind.headwind != 0 else { return nil }
-    var calm = Inputs()
-    for variable in [Variable.headwind, .tailwind] {
-      calm.set(variable, Measurement(value: 0, unit: UnitSpeed.knots))
-    }
-    calm.set(.crosswind, Measurement(value: wind.crosswind, unit: UnitSpeed.knots))
-    var still = read
-    still.inputs = read.inputs.merging(calm)
-    return still
-  }
-}
-
 extension RunwayRequest {
   /// The speed flown above the reference speed, in knots.
   fileprivate func additive(_ policies: PerformancePolicies) -> Double {
@@ -848,7 +796,7 @@ extension Inputs {
 
   /// The wind along and across the runway in knots, the headwind negative from behind, however the
   /// wind is given. Where nothing says, there is none.
-  fileprivate func windComponents() -> (headwind: Double, crosswind: Double) {
+  func windComponents() -> (headwind: Double, crosswind: Double) {
     let knots = { (variable: Variable) in number(of: variable, in: UnitSpeed.knots) }
     if let speed = knots(.windSpeed),
       let from = number(of: .windDirection, in: UnitAngle.degrees),

@@ -64,6 +64,9 @@ struct NoteCoverage {
     if figure.isStillAir {
       expect("still air") { $0 == .stillAirLength }
     }
+    if let (slope, isAdverse) = figure.uncorrectedSlope, figure.number.nominal != nil {
+      expect("level runway") { $0 == .levelRunwayLength(slope: slope, isAdverse: isAdverse) }
+    }
     if let (condition, reason) = figure.noConditionLength {
       expect("no length for the condition") { $0 == .noLengthForCondition(condition, reason) }
     }

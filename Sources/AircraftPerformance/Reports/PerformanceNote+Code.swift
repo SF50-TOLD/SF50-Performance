@@ -6,6 +6,7 @@ extension PerformanceNote {
     case noFigureInWind = "no_figure_in_wind"
     case noLengthForCondition = "no_length_for_condition"
     case stillAirLength = "still_air_length"
+    case levelRunwayLength = "level_runway_length"
     case noClimb = "no_climb"
     case noFigure = "no_figure"
     case offscaleHigh = "offscale_high"

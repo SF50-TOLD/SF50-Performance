@@ -64,6 +64,7 @@ values.
 | `assumed_runway_value` | The runway condition code was taken as the condition that the note names |
 | `assumed_depth` | No depth was given, so the only one the manual has data for was used |
 | `still_air_length` | The length is for calm air, as the manual gives none for this headwind |
+| `level_runway_length` | The length is for a level runway, as there is no correction for this slope. It is a warning where the slope makes the distance longer |
 | `gradient_from_rate` | The climb gradient was worked out from the rate of climb |
 | `screen_height_assumed` | The distance was read for this height, as none was given |
 

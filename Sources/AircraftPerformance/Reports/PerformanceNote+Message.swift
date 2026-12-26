@@ -21,7 +21,8 @@ private struct Message {
       case .choiceRequired, .missingInput, .choiceNotUsed, .inputNotUsed, .choiceOpen,
         .configurationNote, .runwayConditionNotShown:
         textOfChoice(kind)
-      case .noFigureInWind, .noLengthForCondition, .noClimb, .stillAirLength, .noFigure, .offscale,
+      case .noFigureInWind, .noLengthForCondition, .noClimb, .stillAirLength,
+        .levelRunwayLength, .noFigure, .offscale,
         .inputHeld, .computedValueHeld, .correctionBeyondData, .dataNotApproved, .valueIsBound,
         .gradientFromRate,
         .assumed, .screenHeightAssumed, .assumedDepth, .assumedRunwayValue:
@@ -155,6 +156,8 @@ extension Message {
           bundle: .module,
           comment: "A performance note."
         )
+      case let .levelRunwayLength(slope, isAdverse):
+        return levelRunwayLength(slope, isAdverse: isAdverse)
       case .noFigure(_, let reason):
         return String(
           localized: "There is no figure here. \(reason)",
@@ -654,6 +657,42 @@ extension Message {
           localized: "Landing distance of \(required) exceeds the available \(available).",
           bundle: .module,
           comment: "A performance note. The arguments are the required and available distances."
+        )
+    }
+  }
+
+  private func levelRunwayLength(_ slope: Measurement<UnitSlope>, isAdverse: Bool) -> String {
+    let steepness = abs(slope.converted(to: .ratio).value)
+      .formatted(.percent.precision(.significantDigits(1...2)))
+    let isUphill = slope.value > 0
+    return switch (isAdverse, isUphill) {
+      case (true, true):
+        String(
+          localized:
+            "This length is for a level runway. There is no correction for the \(steepness) uphill slope, so expect the real one to be longer.",
+          bundle: .module,
+          comment: "A performance note. The argument is how steep the runway is."
+        )
+      case (true, false):
+        String(
+          localized:
+            "This length is for a level runway. There is no correction for the \(steepness) downhill slope, so expect the real one to be longer.",
+          bundle: .module,
+          comment: "A performance note. The argument is how steep the runway is."
+        )
+      case (false, true):
+        String(
+          localized:
+            "This length is for a level runway. It takes no credit for the \(steepness) uphill slope.",
+          bundle: .module,
+          comment: "A performance note. The argument is how steep the runway is."
+        )
+      case (false, false):
+        String(
+          localized:
+            "This length is for a level runway. It takes no credit for the \(steepness) downhill slope.",
+          bundle: .module,
+          comment: "A performance note. The argument is how steep the runway is."
         )
     }
   }

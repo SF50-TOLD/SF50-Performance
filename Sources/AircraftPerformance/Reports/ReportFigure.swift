@@ -1,4 +1,5 @@
 public import Foundation
+import MeasurementKit
 
 /// One field of a report: what the package gives, what the operator's policies make of it, and
 /// everything that must be said beside it.
@@ -39,6 +40,13 @@ public struct ReportFigure<UnitType: Dimension>: Sendable {
 
   /// Whether the figure is the one for still air, in a headwind the package gives none for.
   var isStillAir = false
+
+  /// Whether the figure is the one for a level runway, on a slope the package gives none for.
+  var isLevelRunway = false
+
+  /// The runway's slope, where the figure doesn't take it into account, and whether it lengthens
+  /// the distance.
+  var uncorrectedSlope: (slope: Measurement<UnitSlope>, isAdverse: Bool)?
 
   /// Whether the length takes no safety factor because it was read with a runway condition code.
   var carriesOwnMargin = false
@@ -224,6 +232,8 @@ public struct ReportFigure<UnitType: Dimension>: Sendable {
     copy.supporting = []
     copy.number = .notAvailable
     copy.isStillAir = false
+    copy.isLevelRunway = false
+    copy.uncorrectedSlope = nil
     return copy
   }
 
