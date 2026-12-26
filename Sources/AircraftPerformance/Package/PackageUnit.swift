@@ -26,7 +26,7 @@ public struct PackageUnit: PackageName {
   /// The unit it converts through; nil when it is dimensionless or has none, as a distance flown per
   /// fuel burned has.
   ///
-  /// A percentage has none by itself, as it may be a share of power and not a slope.
+  /// A `percent` has none by itself, as it may be a share of power and not a slope.
   /// ``PerformancePackage/dimension(of:)`` tells an input's, and ``Figure/measurement`` a figure's.
   public var dimension: Dimension? {
     switch rawValue {
@@ -44,6 +44,7 @@ public struct PackageUnit: PackageName {
       case "mph", "mph-cas", "mph-tas", "mph-unstated": UnitSpeed.milesPerHour
       case "ft/min": UnitSpeed.feetPerMinute
       case "ft/NM": UnitSlope.feetPerNauticalMile
+      case "percent-gradient": UnitSlope.percent
       case "min": UnitDuration.minutes
       case "h": UnitDuration.hours
       case "gal": UnitVolume.gallons

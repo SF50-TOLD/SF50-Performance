@@ -94,6 +94,7 @@ extension Evaluation {
         until: until
       )
     }
+    try refuseHeldStart(of: tables.start, origin: origin, pins: pins)
     record { $0.merge(originTrace.withoutContributions) }
     difference.value -= atOrigin.value
     return try run(
@@ -103,5 +104,30 @@ extension Evaluation {
       until: until,
       origin: origin
     )
+  }
+
+  /// Refuses a segment whose start the table's equation was held short of in an input that changes
+  /// along the segment. The figure there is subtracted, so one that performs too well at the start
+  /// makes the segment too short.
+  private func refuseHeldStart(of table: PackageTable, origin: Self, pins: Pins) throws(Refusal) {
+    let held = origin.readings.value.equations[table.key]?.clamped ?? []
+    guard !held.isEmpty else { return }
+    let start = try origin.point(of: table, pins: pins).map(\.value)
+    let end = try? point(of: table, pins: pins).map(\.value)
+    let edge = try table.edgePoint(start)
+    for (index, name) in table.inputs.enumerated() where end?[index] != start[index] {
+      guard let input = held.first(where: { $0.variable.rawValue == name }) else { continue }
+      throw Refusal(
+        .outsideEnvelope(input.side),
+        "\(table.key) describes no start at \(name) \(start[index].formatted), beyond \(input.heldAt.formatted)",
+        outsideInput: .init(
+          variable: name,
+          value: start[index],
+          nearest: edge[index],
+          side: input.side,
+          given: input.given
+        )
+      )
+    }
   }
 }

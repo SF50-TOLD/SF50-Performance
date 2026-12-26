@@ -275,9 +275,11 @@ struct `Figures` {
     }
   }
 
-  @Test
-  func `tells the input each end of a segment was read short of in one table`() throws {
+  /// The distance climbed to 8,000 ft, by an equation that gives none beyond 1,000 ft below sea level
+  /// or 7,000 lb.
+  private func climb(at weight: Double, from start: Inputs) throws -> Figure {
     let table = "afm/climb/distance"
+    var figure: Figure?
     try Fixtures.withCopy(of: "jet") { directory in
       try "altitude,weight,value\n0,8000,8\n0,10000,10\n10000,8000,48\n10000,10000,50\n"
         .write(
@@ -306,24 +308,52 @@ struct `Figures` {
           package: PerformancePackage(directory: directory),
           configuration: "afm"
         ),
-        inputs: inputs([.altitude: 8000, .weight: 6000, .headwind: 0]),
+        inputs: inputs([.altitude: 8000, .weight: weight, .headwind: 0]),
         reader: .preferEquation
       )
-
-      let figure = climb.segment(
-        "climb/distance",
-        from: inputs([.altitude: -2000, .weight: 9000])
-      )
-
-      // 39 NM up to 8,000 ft at 7,000 lb, less the 5 NM up to 1,000 ft below sea level at 9,000 lb.
-      #expect(try #require(figure.value).isApproximatelyEqual(to: 34))
-      #expect(
-        figure.equations["\(table).csv"]?.clamped == [
-          held(.altitude, -2000, at: -1000, in: table),
-          held(.weight, 6000, at: 7000, in: table)
-        ]
-      )
+      figure = climb.segment("climb/distance", from: start)
     }
+    return try #require(figure)
+  }
+
+  @Test(arguments: [(nil, 34), (9000, 32)] as [(Double?, Double)])
+  func `reads a segment at the bound of an input held at its end`(
+    startWeight: Double?,
+    distance: Double
+  ) throws {
+    var start: [Variable: Double] = [.altitude: -500]
+    start[.weight] = startWeight
+
+    let figure = try climb(at: 6000, from: inputs(start))
+
+    // 39 NM up to 8,000 ft at 7,000 lb, less the 5 NM up to 500 ft below sea level, or 7 at 9,000 lb.
+    #expect(try #require(figure.value).isApproximatelyEqual(to: distance))
+    #expect(
+      figure.equations["afm/climb/distance.csv"]?.clamped == [
+        held(.weight, 6000, at: 7000, in: "afm/climb/distance")
+      ]
+    )
+  }
+
+  @Test(
+    arguments: [
+      ([.altitude: -2000], .altitude, -2000, 0),
+      ([.altitude: 2000, .weight: 6000], .weight, 6000, 8000)
+    ] as [([Variable: Double], Variable, Double, Double)]
+  )
+  func `gives no segment from a start beyond a bound of an input that changes along it`(
+    start: [Variable: Double],
+    variable: Variable,
+    value: Double,
+    nearestPrinted: Double
+  ) throws {
+    let refusal = try #require(try climb(at: 9000, from: inputs(start)).refusal)
+
+    #expect(refusal.kind == .outsideEnvelope(.below))
+    #expect(
+      refusal.outsideInput
+        == .init(variable: variable.rawValue, value: value, nearest: nearestPrinted, side: .below)
+    )
   }
 
   private func held(
@@ -719,21 +749,36 @@ struct `Figures` {
       ("cruise/corrected-step-climb", 1.5, UnitSlope.percent),
       ("cruise/net-step-climb", 1.2, .percent),
       ("cruise/step-climb-share", 60, nil)
-    ] as [(Identity, Double, UnitSlope?)]
+    ] as [(Identity, Double, UnitSlope?)],
+    ["percent", "percent-gradient"] as [PackageUnit]
   )
   func `measures a percentage produced from gradients as a slope only where it is one`(
-    identity: Identity,
-    value: Double,
-    unit: UnitSlope?
+    expected: (identity: Identity, value: Double, unit: UnitSlope?),
+    printed: PackageUnit
   ) throws {
-    var cruise = try calculation("jet", "afm", [.altitude: 10_000])
-    cruise.inputs.set("percent-power", number: 60)
+    try Fixtures.withCopy(of: "jet") { directory in
+      let manifest = directory.appending(path: "manifest.json")
+      try Fixtures.edit(manifest) { root in
+        root["features"] = (root["features"] as? [String] ?? []) + ["gradient-unit"]
+      }
+      try Fixtures.edit(
+        manifest,
+        "tables",
+        setting: ["afm/cruise/step-climb-gradient.csv": ["unit": printed.rawValue]]
+      )
+      let package = try PerformancePackage(directory: directory)
+      var cruise = Calculation(
+        aircraft: try Aircraft(package: package, configuration: "afm"),
+        inputs: inputs([.altitude: 10_000])
+      )
+      cruise.inputs.set("percent-power", number: 60)
 
-    let figure = cruise.evaluate(identity)
+      let figure = cruise.evaluate(expected.identity)
 
-    #expect(figure.unit == "percent")
-    #expect(figure.value.map { $0.isApproximatelyEqual(to: value) } == true)
-    #expect(figure.measurement?.unit == unit)
+      #expect(figure.unit == (expected.unit == nil ? "percent" : printed))
+      #expect(figure.value.map { $0.isApproximatelyEqual(to: expected.value) } == true)
+      #expect(figure.measurement?.unit == expected.unit)
+    }
   }
 
   @Test

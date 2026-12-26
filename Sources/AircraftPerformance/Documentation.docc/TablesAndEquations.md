@@ -43,6 +43,10 @@ under `offscale_high` or `offscale_low`. Past the package's bound:
 - on the side that improves performance, the input is held at the bound and noted as `input_held`
 - on the side that worsens it, there is no figure
 
+A climb or a descent between two altitudes is the difference of the figures at its ends. An input
+that differs between the ends is never held at the start: the figure there would be too large, and
+the climb too short. So there is no figure for a start beyond the bound on either side.
+
 A figure read where the manual prints nothing has the status ``DataStatus/estimated``.
 
 With ``TableReaderPreference/preferEquation`` the choice is made for each figure separately. One

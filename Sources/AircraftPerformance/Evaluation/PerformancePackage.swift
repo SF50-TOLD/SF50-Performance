@@ -14,9 +14,9 @@ public final class PerformancePackage: Sendable {
   /// The features beyond a format's core that this reader implements.
   public static let supportedFeatures: Set<String> = [
     "combination-documents", "cumulative-bands", "embodied-selection", "extrapolation-uncertainty",
-    "multiple-selection", "result-limits", "segment-ends", "selection-limits",
-    "solution-corrections", "strict-limits", "true-airspeed", "undirected-inputs",
-    "unset-equipment-limits"
+    "gradient-unit", "multiple-selection", "result-limits", "segment-ends",
+    "segment-start-bounds", "selection-limits", "solution-corrections", "strict-limits",
+    "true-airspeed", "undirected-inputs", "unset-equipment-limits"
   ]
 
   /// The equation format this reader reads.
