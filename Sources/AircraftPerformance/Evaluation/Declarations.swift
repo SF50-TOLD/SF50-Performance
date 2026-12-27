@@ -341,6 +341,11 @@ struct Combination: Sendable {
   /// The result's unit, where it isn't the one the identities' units give.
   let unit: String?
 
+  /// Whether it gives another identity unchanged, as it is under other choices.
+  var isRestatement: Bool {
+    of.count == 1 && rule != .trueAirspeed && coefficient == 1 && !under.isEmpty
+  }
+
   /// Whether it combines the identity it produces, read under its `under` values.
   var readsOwnProduct: Bool { of.contains(produces) }
 

@@ -547,6 +547,44 @@ struct `Report figures` {
   }
 
   @Test
+  func `lists no length that a package keeps for its own use from another runway`() throws {
+    try Commuter.withCalculator(
+      editing: { package in
+        try Fixtures.edit(package.appending(path: "manifest.json")) { root in
+          let combinations = root["combinations"] as? [[String: Any]] ?? []
+          root["combinations"] =
+            combinations
+            + ["dry-landing-run", "abnormal-landing-run"].map { name in
+              [
+                "name": name, "label": name, "produces": name,
+                "of": ["landing/ground-roll"], "rule": "sum", "status": "approved",
+                "sources": ["fixture"], "under": ["runway-contamination": "dry"]
+              ]
+            }
+          let modifiers = root["modifiers"] as? [[String: Any]] ?? []
+          root["modifiers"] =
+            modifiers + [
+              modifiers[0].merging(
+                ["name": "abnormal-landing-run-headwind", "target": "abnormal-landing-run"]
+              ) { $1 }
+            ]
+        }
+      },
+      { calculator in
+        let request = Commuter.request(
+          contamination: .wetRunway,
+          choices: ["braking-action": "good"]
+        )
+        let others = calculator.landing(request).results.otherLengths.map(\.identity)
+
+        #expect(others.contains("landing/unfactored-distance"))
+        #expect(others.contains("abnormal-landing-run"))
+        #expect(!others.contains("dry-landing-run"))
+      }
+    )
+  }
+
+  @Test
   func `keeps the dry length, marked, where the condition's is no longer`() throws {
     try Commuter.withCalculator(
       editing: { package in

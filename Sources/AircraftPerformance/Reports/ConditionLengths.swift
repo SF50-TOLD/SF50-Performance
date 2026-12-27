@@ -27,7 +27,8 @@ struct ConditionLengths: Sendable {
   init(_ aircraft: Aircraft) {
     let dataflow = aircraft.dataflow()
     var found = [Identity: [Identity]]()
-    for identity in aircraft.identities.sorted() where Self.mayStandIn(identity, aircraft) {
+    for identity in aircraft.identities.sorted() where Self.mayStandIn(identity, aircraft, dataflow)
+    {
       guard let length = Self.length(reachedBy: identity, dataflow) else { continue }
       if identity.phase == nil || identity.phase == length.phase {
         found[length, default: []].append(identity)
@@ -44,12 +45,28 @@ struct ConditionLengths: Sendable {
     )
   }
 
-  private static func mayStandIn(_ identity: Identity, _ aircraft: Aircraft) -> Bool {
+  private static func mayStandIn(
+    _ identity: Identity,
+    _ aircraft: Aircraft,
+    _ dataflow: Dataflow
+  ) -> Bool {
+    let combinations = aircraft.package.combinations(producing: identity.rawValue)
     guard !principal.contains(identity), !separate.contains(identity),
-      !aircraft.package.combinations(producing: identity.rawValue)
-        .contains(where: { $0.rule == .difference })
+      !combinations.contains(where: { $0.rule == .difference }),
+      !isIntermediate(identity, combinations, dataflow)
     else { return false }
     return isLength(identity, aircraft)
+  }
+
+  /// Whether a length is only one that others are computed from: another length as it is under other
+  /// choices, with no correction of its own and a name that belongs to no phase.
+  private static func isIntermediate(
+    _ identity: Identity,
+    _ combinations: [Combination],
+    _ dataflow: Dataflow
+  ) -> Bool {
+    identity.phase == nil && !combinations.isEmpty && combinations.allSatisfy(\.isRestatement)
+      && dataflow.corrections[identity.rawValue] == nil
   }
 
   private static func isLength(_ identity: Identity, _ aircraft: Aircraft) -> Bool {
