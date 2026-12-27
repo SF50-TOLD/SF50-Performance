@@ -190,6 +190,45 @@ struct `Report notes` {
     #expect(codes(report.notes).contains("weight_above_limit_weight"))
   }
 
+  /// The takeoff takes 1,700 ft, of 5,000 ft with the clearway and 1,650 ft without.
+  @Test
+  func `compares a takeoff distance with the run available where there is no run to compare`()
+    throws
+  {
+    var request = Commuter.request()
+    request.runway = Commuter.runway(takeoffRun: 1650)
+    let exceeding = "takeoff_distance_exceeds_available"
+    #expect(!codes(try Commuter.calculator().takeoff(request).notes).contains(exceeding))
+
+    try Commuter.withCalculator(
+      editing: { package in
+        try Fixtures.add(
+          [
+            [
+              "kind": "unsupported", "conditions": ["runway-contamination": "dry"],
+              "identities": ["takeoff/ground-roll"], "reason": "Fixture", "sources": ["fixture"]
+            ]
+          ],
+          to: "refusals",
+          of: package
+        )
+      },
+      { calculator in
+        let report = calculator.takeoff(request)
+        #expect(report.results.takeoffRun.measurement == nil)
+        let compared = try note(exceeding, in: report.notes)
+        #expect(
+          compared.kind
+            == .lengthExceedsAvailable(
+              .takeoffDistance,
+              required: Measurement(value: 1700, unit: .feet),
+              available: Measurement(value: 1650, unit: .feet)
+            )
+        )
+      }
+    )
+  }
+
   @Test
   func `compares with limit weights the weight the figures are computed for`() throws {
     var request = Commuter.request(weight: 3000, temperature: 30)

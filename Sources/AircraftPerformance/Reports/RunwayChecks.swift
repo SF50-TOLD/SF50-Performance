@@ -27,14 +27,17 @@ struct RunwayChecks {
   }
 
   /// The run and the governing length against the runway, and the accelerate-stop distance where
-  /// there is one. With neither run nor governing length, the runway isn't checked, and an
+  /// there is one. Without a run, a takeoff distance has to fit the run available, which the run
+  /// then does too. With neither run nor governing length, the runway isn't checked, and an
   /// accelerate-stop distance the aircraft defines and gives no value of is unchecked.
   private func lengths(
     run: ReportFigure<UnitLength>,
     governing: ReportFigure<UnitLength>,
     accelerateStop: ReportFigure<UnitLength>? = nil
   ) -> [PerformanceNote] {
-    var notes = [run, governing, accelerateStop].compactMap(\.self).compactMap(comparison(of:))
+    let isWithoutRun = run.measurement == nil && run.question == nil
+    var notes = [run, governing, accelerateStop].compactMap(\.self)
+      .compactMap { comparison(of: $0, isWithoutRun: isWithoutRun) }
     if run.measurement == nil && governing.measurement == nil {
       notes.append(PerformanceNote(.runwayNotChecked, [run.field, governing.field]))
     }
@@ -145,11 +148,13 @@ struct RunwayChecks {
     return PerformanceNote(.limitNotChecked(name: identity.rawValue, reason: reason), [field])
   }
 
-  private func comparison(of length: ReportFigure<UnitLength>) -> PerformanceNote? {
+  private func comparison(of length: ReportFigure<UnitLength>, isWithoutRun: Bool)
+    -> PerformanceNote?
+  {
     guard let required = length.measurement,
       let compared = PerformanceNote.ComparedLength(length.field)
     else { return nil }
-    let available = available(to: compared)
+    let available = available(to: compared, isWithoutRun: isWithoutRun)
     guard required > available else { return nil }
     return PerformanceNote(
       .lengthExceedsAvailable(compared, required: required, available: available),
@@ -157,12 +162,15 @@ struct RunwayChecks {
     )
   }
 
-  private func available(to length: PerformanceNote.ComparedLength) -> Measurement<UnitLength> {
+  private func available(to length: PerformanceNote.ComparedLength, isWithoutRun: Bool)
+    -> Measurement<UnitLength>
+  {
     let runway = request.runway
+    let shorterTakeoff = min(runway.availableTakeoffRun, runway.availableTakeoffDistance)
     return switch length {
       case .takeoffRun, .accelerateStopDistance: runway.availableTakeoffRun
-      case .takeoffDistance: runway.availableTakeoffDistance
-      case .takeoffFieldLength: min(runway.availableTakeoffRun, runway.availableTakeoffDistance)
+      case .takeoffDistance: isWithoutRun ? shorterTakeoff : runway.availableTakeoffDistance
+      case .takeoffFieldLength: shorterTakeoff
       case .landingRun, .landingDistance, .landingFieldLength: runway.availableLandingDistance
     }
   }

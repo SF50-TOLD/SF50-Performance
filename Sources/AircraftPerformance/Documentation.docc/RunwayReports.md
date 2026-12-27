@@ -40,8 +40,9 @@ Pass on the reason rather than putting another figure in its place.
 ### The runway
 
 A report compares each length with what the runway declares, less any shortening in its
-``NOTAMInput``. It warns with codes such as `takeoff_distance_exceeds_available`. If there is no
-length to compare, it warns with `runway_not_checked`. That means *unknown*, not *fits*.
+``NOTAMInput``. It warns with codes such as `takeoff_distance_exceeds_available`. If the package
+gives no takeoff run, the takeoff distance has to fit the run available too. If there is no length to
+compare at all, it warns with `runway_not_checked`. That means *unknown*, not *fits*.
 
 ``RunwayRequest/contamination`` and ``RunwayRequest/obstacle`` start from the runway's NOTAM, and
 you can change them:

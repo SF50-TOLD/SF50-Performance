@@ -9,14 +9,18 @@ import Testing
 enum Commuter {
   static func aircraft() throws -> Aircraft { try Fixtures.aircraft("commuter", "afm") }
 
-  static func runway(slope: Float = 0, surface: SurfaceType = .paved) -> RunwayInput {
+  static func runway(
+    slope: Float = 0,
+    surface: SurfaceType = .paved,
+    takeoffRun: Double? = nil
+  ) -> RunwayInput {
     RunwayInput(
       id: "36",
       elevation: Measurement(value: 0, unit: .feet),
       trueHeading: Measurement(value: 0, unit: .degrees),
       gradient: slope,
       length: Measurement(value: 5000, unit: .feet),
-      takeoffRun: nil,
+      takeoffRun: takeoffRun.map { Measurement(value: $0, unit: .feet) },
       takeoffDistance: nil,
       landingDistance: nil,
       surfaceType: surface,
