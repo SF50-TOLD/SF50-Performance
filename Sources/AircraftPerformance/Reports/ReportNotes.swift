@@ -26,9 +26,16 @@ struct ReportNotes {
     }
   }
 
-  /// What a figure says by itself, and the inputs assumed for it.
+  /// What a figure says by itself, the effects it leaves out, and the inputs assumed for it.
   func statements(of figure: any ReportedFigure) -> [PerformanceNote] {
-    figure.notes(of: aircraft.package, policies: policies) + assumptions(of: figure)
+    figure.notes(of: aircraft.package, policies: policies) + effectsLeftOut(of: figure)
+      + assumptions(of: figure)
+  }
+
+  private func effectsLeftOut(of figure: any ReportedFigure) -> [PerformanceNote] {
+    guard figure.number.nominal != nil else { return [] }
+    return figure.figures.flatMap(aircraft.notesUnapplied(in:))
+      .map { PerformanceNote(.configurationNote($0), [figure.field]) }
   }
 
   /// The questions to answer, and the notes the package has for the values chosen.

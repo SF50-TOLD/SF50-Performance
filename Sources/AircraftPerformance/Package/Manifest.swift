@@ -80,6 +80,8 @@ struct Manifest: Decodable {
     let text: String?
     let sources: [String]
     let conditions: [String: String]
+    let identities: [String]?
+    let unapplied: Bool?
   }
 
   struct StandardTemperature: Decodable {

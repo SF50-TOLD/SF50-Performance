@@ -95,7 +95,7 @@ values.
 | `rwycc_safety_factor_not_applied` | The length already carries a margin, so your factor wasn't used |
 | `choice_open` | A choice wasn't made, and the figure leaves out what depends on it |
 | `choice_not_used`, `input_not_used` | You gave something that no figure used |
-| `configuration_note` | The manual covers something that bears on this choice. The message says what and where |
+| `configuration_note` | The manual covers something that bears on this choice or, where the note names figures, states an effect that they leave out. The message says what and where |
 
 ### How good the data is
 

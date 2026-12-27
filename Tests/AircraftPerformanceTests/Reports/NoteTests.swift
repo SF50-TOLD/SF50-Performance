@@ -78,6 +78,18 @@ private func exceedance(
 
 @Suite
 struct `Report notes` {
+  private static func entry(
+    _ subject: String,
+    identities: [String],
+    isUnapplied: Bool,
+    when antiIce: String? = nil
+  ) -> [String: Any] {
+    [
+      "subject": subject, "sources": ["fixture"], "identities": identities,
+      "unapplied": isUnapplied, "conditions": antiIce.map { ["anti-ice": $0] } ?? [:]
+    ]
+  }
+
   @Test
   func `has the documented codes, listed in their order`() {
     #expect(
@@ -452,6 +464,34 @@ struct `Report notes` {
     #expect(try note("input_not_used", in: notes).kind == .inputNotUsed(.cg))
     let settled = calculator.takeoff(Commuter.request()).notes
     #expect(!codes(settled).contains("choice_not_used"))
+  }
+
+  @Test
+  func `says beside a figure what the manual states that it leaves out`() throws {
+    try Fixtures.withCopy(of: "commuter") { directory in
+      let manifest = directory.appending(path: "manifest.json")
+      let distance = "takeoff/distance-over-obstacle"
+      try Fixtures.edit(manifest) { root in
+        root["notes"] = [
+          Self.entry("Left out", identities: [distance], isUnapplied: true),
+          Self.entry("Left out with ice", identities: [distance], isUnapplied: true, when: "on"),
+          Self.entry("Left out of landings", identities: ["landing/*"], isUnapplied: true),
+          Self.entry("How to read the table", identities: ["takeoff/*"], isUnapplied: false)
+        ]
+      }
+      try Fixtures.edit(manifest, "configurations", setting: ["afm": ["notes": [0, 1, 2, 3]]])
+      let calculator = try PerformanceCalculator(
+        aircraft: Aircraft(package: PerformancePackage(directory: directory), configuration: "afm"),
+        reader: .lookup
+      )
+
+      let beside = calculator.takeoff(Commuter.request()).notes
+        .filter { $0.code == "configuration_note" }
+
+      #expect(beside.count == 1)
+      #expect(beside.first?.fields == [.takeoffDistance])
+      #expect(beside.first?.message().contains("Left out") == true)
+    }
   }
 
   @Test

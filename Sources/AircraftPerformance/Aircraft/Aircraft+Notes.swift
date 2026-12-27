@@ -15,4 +15,12 @@ extension Aircraft {
       !$0.isUnconditional && $0.applies(to: choices.selection)
     }
   }
+
+  /// The notes of effects the manual states that a figure leaves out, in the package's order.
+  func notesUnapplied(in figure: Figure) -> [ConfigurationNote] {
+    guard figure.refusal == nil, let selection = figure.choices?.selection else { return [] }
+    return configurationNotes.filter {
+      $0.isUnapplied && $0.concerns(figure.identity) && $0.applies(to: selection)
+    }
+  }
 }

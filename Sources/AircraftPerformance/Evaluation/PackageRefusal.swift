@@ -42,10 +42,6 @@ struct PackageRefusal: Sendable {
     sources = entry.sources
   }
 
-  private static func matches(_ identity: String, glob: String) -> Bool {
-    unsafe fnmatch(glob, identity, 0) == 0
-  }
-
   /// Whether it refuses an identity under a selection wherever its tests hold.
   func concerns(_ identity: String, selection: ResolvedSelection) -> Bool {
     conditions.allSatisfy { axis, value in
@@ -74,7 +70,12 @@ struct PackageRefusal: Sendable {
 
   /// Whether its identities include one, whatever the selection.
   func covers(_ identity: String) -> Bool {
-    (identities.isEmpty || identities.contains { Self.matches(identity, glob: $0) })
-      && !exceptions.contains { Self.matches(identity, glob: $0) }
+    (identities.isEmpty || identities.contains { identity.matches(glob: $0) })
+      && !exceptions.contains { identity.matches(glob: $0) }
   }
+}
+
+extension String {
+  /// Whether an identity is one that a package's glob names.
+  func matches(glob: String) -> Bool { unsafe fnmatch(glob, self, 0) == 0 }
 }
