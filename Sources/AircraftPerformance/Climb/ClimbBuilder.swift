@@ -3,6 +3,11 @@ import Foundation
 /// Computes climb figures: settles each set of identities' choices once, then reads them level by
 /// level.
 struct ClimbBuilder {
+  /// What a climb between two levels is given by.
+  static let segmentIdentities: Set<Identity> = [
+    .climbClimbTime, .climbClimbFuel, .climbClimbDistance
+  ]
+
   private let calculator: PerformanceCalculator
   private let loadout: Loadout
   private let course: Measurement<UnitAngle>?
@@ -25,6 +30,11 @@ struct ClimbBuilder {
       axes: aircraft.package.declaredVariations(in: aircraft.configuration.rawValue),
       variations: aircraft.package.variations(in: aircraft.configuration)
     )
+  }
+
+  /// What a level's figures are read from, for a schedule of a phase.
+  static func profileIdentities(of phase: Phase) -> Set<Identity> {
+    Set(["climb-rate", "climb-gradient", "speed-climb"].map { Identity(phase, $0) })
   }
 
   /// The weather of a level as inputs, with the wind along the course.
@@ -98,10 +108,7 @@ extension ClimbBuilder {
 
   private func settled(_ schedule: ClimbSchedule) -> SettledSchedule {
     let given = loadout.choices.merging(schedule.choices)
-    let wanted = Set(
-      ["climb-rate", "climb-gradient", "speed-climb"].map { Identity(schedule.phase, $0) }
-    )
-    let settlement = settlement(of: wanted, given: given)
+    let settlement = settlement(of: Self.profileIdentities(of: schedule.phase), given: given)
     return SettledSchedule(
       schedule: schedule,
       choices: settlement?.choices ?? given,
@@ -172,7 +179,7 @@ extension ClimbBuilder {
     let top = environment(of: request.top)
     let bottom = environment(of: request.bottom)
     let settlement = settlement(
-      of: [.climbClimbTime, .climbClimbFuel, .climbClimbDistance],
+      of: Self.segmentIdentities,
       given: loadout.choices
     )
     let segment = Segment(

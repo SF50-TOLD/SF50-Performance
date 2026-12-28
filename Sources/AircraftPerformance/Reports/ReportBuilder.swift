@@ -294,13 +294,8 @@ extension ReportBuilder {
       : [.landingGroundRoll, governing]
     return checked.intersection(identities)
       .union(checked.flatMap { calculator.conditionLengths.candidates[$0] ?? [] })
-      .union(identities.filter(isLimitWeight))
-      .union(phase == .landing ? goAroundIdentities : climbIdentities)
-  }
-
-  /// The identities that say whether a go-around meets its climb gradient.
-  private var goAroundIdentities: Set<Identity> {
-    identities.filter { $0.phase == .goAround && package.yesOrNo.contains($0.rawValue) }
+      .union(calculator.reportIdentities.limitWeights(of: phase))
+      .union(phase == .landing ? calculator.reportIdentities.goAroundAnswers : climbIdentities)
   }
 
   /// What the climb over an obstacle is read from, where there is one.
@@ -413,33 +408,20 @@ extension ReportBuilder {
     return reportFigure(field, identity, calculation)
   }
 
-  private func speeds(of phases: [Phase]) -> [ReportFigure<UnitSpeed>] {
-    let shown = [ReportField.Vref, .approachSpeed].compactMap(\.identity)
-    return identities.sorted()
-      .filter { identity in
-        identity.phase.map(phases.contains) == true
-          && identity.quantity?.hasPrefix("speed-") == true
-          && !shown.contains(identity)
-      }
+  private func speeds(of phases: Set<Phase>) -> [ReportFigure<UnitSpeed>] {
+    calculator.reportIdentities.speeds(of: phases)
+      .sorted()
       .map { reportFigure(.speeds, $0, calculation) }
   }
 
   private func limitWeights() -> [LimitWeight] {
     let calculation = givingRunwayLength()
-    return identities.sorted()
-      .filter { isLimitWeight($0) }
+    return calculator.reportIdentities.limitWeights(of: phase)
+      .sorted()
       .map { identity in
         let figure: ReportFigure<UnitMass> = reportFigure(.limitWeights, identity, calculation)
         return LimitWeight(figure: figure, standing: standing(of: figure))
       }
-  }
-
-  private func isLimitWeight(_ identity: Identity) -> Bool {
-    guard identity.phase == phase, let quantity = identity.quantity,
-      quantity == "maximum-weight" || quantity.hasSuffix("limit-weight")
-    else { return false }
-    return package.identityUnit(identity.rawValue).map(PackageUnit.init(rawValue:))?.dimension
-      is UnitMass
   }
 
   private func standing(of weight: ReportFigure<UnitMass>) -> LimitWeight.Standing {
@@ -460,8 +442,7 @@ extension ReportBuilder {
   }
 
   private func goAroundAnswer() -> ReportAnswer {
-    let answering = goAroundIdentities
-    guard answering.count == 1, let identity = answering.first else {
+    guard let identity = calculator.reportIdentities.goAroundAnswer else {
       return ReportAnswer(
         field: .meetsGoAroundClimbGradient,
         identity: nil,
@@ -820,7 +801,7 @@ private protocol LengthResults {
 }
 
 extension TakeoffResults: LengthResults {
-  fileprivate var reported: [any ReportedFigure] {
+  var reported: [any ReportedFigure] {
     (lengths + otherLengths) as [any ReportedFigure]
       + [takeoffClimbGradient, takeoffClimbRate] as [any ReportedFigure]
       + speeds as [any ReportedFigure] + limitWeights.map(\.figure) as [any ReportedFigure]
@@ -865,7 +846,7 @@ extension TakeoffResults: LengthResults {
 }
 
 extension LandingResults: LengthResults {
-  fileprivate var reported: [any ReportedFigure] {
+  var reported: [any ReportedFigure] {
     (lengths + otherLengths) as [any ReportedFigure]
       + [Vref, approachSpeed, goAroundClimbRate] as [any ReportedFigure]
       + [goAroundClimbGradient] as [any ReportedFigure] + speeds as [any ReportedFigure]

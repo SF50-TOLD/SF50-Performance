@@ -305,6 +305,11 @@ private func feet(_ value: Double) -> Measurement<UnitLength> {
 }
 
 /// A value's number in its unit, for a value that has one.
+/// The aircraft's identities among those of some figures. A gradient found from a rate isn't one.
+private func shown(_ figures: [any ReportedFigure], of aircraft: Aircraft) -> Set<Identity> {
+  aircraft.identities.intersection(figures.map(\.identity))
+}
+
 private func number<Unit: Dimension>(_ value: Value<Measurement<Unit>>) -> Double? {
   switch value {
     case .value(let measurement), .valueWithUncertainty(let measurement, _): measurement.value
@@ -813,6 +818,27 @@ struct `Report figures` {
 
     #expect(figure.value == value)
     #expect(figure.breakdown == nil)
+  }
+
+  @Test
+  func `lists every identity that a report shows`() throws {
+    let calculator = try Commuter.calculator()
+    let request = Commuter.request(
+      contamination: .waterOrSlush(depth: Measurement(value: 0.01, unit: .meters)),
+      choices: ["braking-action": "good"]
+    )
+    let takeoff = calculator.takeoff(request).results
+    let landing = calculator.landing(request).results
+    let answer = try #require(landing.meetsGoAroundClimbGradient.identity)
+
+    let aircraft = calculator.aircraft
+    #expect(calculator.takeoffIdentities.isSuperset(of: shown(takeoff.reported, of: aircraft)))
+    #expect(calculator.takeoffIdentities.contains("takeoff/climb-limit-weight"))
+    #expect(!calculator.takeoffIdentities.contains("takeoff/demonstrated-crosswind"))
+    #expect(calculator.landingIdentities.isSuperset(of: shown(landing.reported, of: aircraft)))
+    #expect(calculator.landingIdentities.contains(answer))
+    #expect(calculator.landingIdentities.contains("required-landing-distance"))
+    #expect(!calculator.landingIdentities.contains("landing/required-factor"))
   }
 
   @Test

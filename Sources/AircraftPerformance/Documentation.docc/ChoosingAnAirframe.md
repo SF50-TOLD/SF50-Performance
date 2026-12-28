@@ -71,6 +71,17 @@ let loadout = Loadout(
 )
 ```
 
+A report shows more than the phase's principal figures. To offer every choice that something in it
+depends on, such as a choice that only a limit weight reads, ask about all that it shows:
+
+```swift
+let calculator = PerformanceCalculator(aircraft: aircraft)
+let options = try aircraft.options(for: calculator.landingIdentities)
+```
+
+``PerformanceCalculator/takeoffIdentities``, ``PerformanceCalculator/climbProfileIdentities(of:)``
+and ``PerformanceCalculator/timeFuelDistanceIdentities`` list the other reports' figures.
+
 Don't offer the runway's surface and condition this way. Describe the runway itself, and the library
 finds the values that fit it, as <doc:RunwayConditions> explains.
 
