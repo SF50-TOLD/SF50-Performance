@@ -25,7 +25,8 @@ struct ConditionLengths: Sendable {
   let phasesReadingCode: Set<Phase>
 
   init(_ aircraft: Aircraft) {
-    let dataflow = aircraft.dataflow()
+    // Either reader's rules together may compute two principal lengths from each other.
+    let dataflow = aircraft.dataflow(for: .lookup)
     var found = [Identity: [Identity]]()
     for identity in aircraft.identities.sorted() where Self.mayStandIn(identity, aircraft, dataflow)
     {

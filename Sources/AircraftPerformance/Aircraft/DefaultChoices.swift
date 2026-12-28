@@ -51,13 +51,14 @@ extension Aircraft {
 
   /// The values to compute identities with, as ``choices(for:given:)-(Set<Identity>,_)`` gives them,
   /// but without asking for an axis that nothing depends on at the inputs of `calculations`. Such an
-  /// axis is left as it is.
+  /// axis is left as it is. Only what `reader` can compute counts as data, where one is named.
   func choices(
     for identities: Set<Identity>,
     given: Choices,
+    reader: TableReader?,
     at calculations: () -> [Evaluation]
   ) throws(Refusal) -> ResolvedChoices {
-    try choices(for: identities, given: given, dataflow: dataflow(), at: calculations)
+    try choices(for: identities, given: given, dataflow: dataflow(for: reader), at: calculations)
   }
 
   /// The values to compute a phase's principal identities with, as

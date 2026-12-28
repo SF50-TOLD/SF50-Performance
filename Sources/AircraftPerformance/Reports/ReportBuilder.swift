@@ -484,7 +484,7 @@ extension ReportBuilder {
   /// Whether the package has data for an identity under the values chosen, whatever the inputs.
   private func isPublished(_ identity: Identity, _ settled: ResolvedChoices?) -> Bool {
     let chosen = settled?.choices ?? choices?.choices ?? request.loadout.choices
-    return aircraft.dataflow().hasData(
+    return aircraft.dataflow(for: calculation.reader.onlyReader).hasData(
       identity.rawValue,
       aircraft.equipment.merging(chosen).evaluatorChoices
     )

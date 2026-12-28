@@ -550,6 +550,41 @@ struct `Report figures` {
     )
   }
 
+  /// Equations may take the ground roll on grass from the distance, and the distance on a slope from
+  /// the ground roll.
+  @Test
+  func `shows the condition's length where equations compute the principal ones from each other`()
+    throws
+  {
+    try Commuter.withCalculator(
+      editing: { package in
+        try Fixtures.edit(package.appending(path: "manifest.json")) { root in
+          let modifiers = root["modifiers"] as? [[String: Any]] ?? []
+          let bases = [
+            "landing-ground-roll-grass": "landing/distance-over-obstacle",
+            "landing-distance-over-obstacle-uphill": "landing/ground-roll"
+          ]
+          root["modifiers"] = modifiers.map { modifier in
+            guard let base = (modifier["name"] as? String).flatMap({ bases[$0] }) else {
+              return modifier
+            }
+            let basis: [String: Any] = ["table": base, "after_stage": 0, "pinned": [String: Any]()]
+            return modifier.merging(["reader": "equation", "basis": basis]) { $1 }
+          }
+        }
+      },
+      { calculator in
+        let request = Commuter.request(
+          contamination: .waterOrSlush(depth: Measurement(value: 0.01, unit: .meters)),
+          choices: ["braking-action": "good"]
+        )
+        let distance = calculator.landing(request).results.landingDistance
+
+        #expect(distance.identity == "required-landing-distance")
+      }
+    )
+  }
+
   @Test
   func `lists no length that a package keeps for its own use from another runway`() throws {
     try Commuter.withCalculator(

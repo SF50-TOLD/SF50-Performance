@@ -8,6 +8,16 @@ final class Dataflow {
   let configuration: String
   let airframe: Airframe
 
+  /// The one reader whose calculations it is of, or nil for those of either.
+  let reader: TableReader?
+
+  /// One for each reader that some declaration sets apart, where this is of either's calculations.
+  private(set) lazy var byReader: [Dataflow] =
+    reader == nil && package.hasReaderRules
+    ? [.lookup, .equation].map {
+      Dataflow(package: package, configuration: configuration, airframe: airframe, reader: $0)
+    } : []
+
   private let index: DataflowIndex
   private var selections = [[String: VariationChoice]: Selection?]()
   var data = [DataKey: Bool]()
@@ -20,11 +30,17 @@ final class Dataflow {
   var interpolations: [String: [Declaration]] { index.interpolations }
   var identities: Set<String> { index.identities }
 
-  init(package: PerformancePackage, configuration: String, airframe: Airframe) {
+  init(
+    package: PerformancePackage,
+    configuration: String,
+    airframe: Airframe,
+    reader: TableReader? = nil
+  ) {
     self.package = package
     self.configuration = configuration
     self.airframe = airframe
-    index = package.dataflowIndex(of: configuration)
+    self.reader = package.hasReaderRules ? reader : nil
+    index = package.dataflowIndex(of: configuration, for: self.reader)
   }
 
   /// The phase's principal identities the configuration gives, else every identity of the phase it

@@ -94,8 +94,14 @@ public struct Aircraft: Hashable, Sendable {
     hasher.combine(equipment)
   }
 
-  /// A walk over the configuration's declarations.
-  func dataflow() -> Dataflow {
-    Dataflow(package: package, configuration: configuration.rawValue, airframe: airframe)
+  /// A walk over the configuration's declarations that a reader's calculations use, or with none
+  /// named, either's.
+  func dataflow(for reader: TableReader? = nil) -> Dataflow {
+    Dataflow(
+      package: package,
+      configuration: configuration.rawValue,
+      airframe: airframe,
+      reader: reader
+    )
   }
 }

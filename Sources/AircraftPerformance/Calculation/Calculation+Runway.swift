@@ -238,8 +238,10 @@ extension Calculation {
   /// alone, and no limit on a selection forbids the runway.
   private func mayFallBack(_ figure: Figure) -> Bool {
     guard figure.refusal?.kind == .unsupportedSelection, let resolved = figure.choices,
-      let evaluation = try? evaluation(resolved.choices)
+      var evaluation = try? evaluation(resolved.choices)
     else { return false }
+    // The tables' reader is the last to refuse, unless only the equations' may give the figure.
+    evaluation.reader = reader.onlyReader ?? .lookup
     let identity = figure.identity.rawValue
     guard let refusals = try? evaluation.refusals(of: identity, pins: [:]) else { return false }
     return !refusals.isEmpty && refusals.allSatisfy(isOfRunwayAlone)

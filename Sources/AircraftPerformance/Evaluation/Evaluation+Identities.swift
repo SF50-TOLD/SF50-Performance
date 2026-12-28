@@ -60,7 +60,7 @@ extension Evaluation {
       }
     }
     if let table = try table(identity, pins: pins) { return try lookup(table, pins: pins) }
-    if !package.combinations(producing: identity).isEmpty {
+    if !combinations(producing: identity).isEmpty {
       guard let combination = try applicableCombination(identity, pins: pins) else {
         throw missing(identity)
       }
@@ -77,7 +77,7 @@ extension Evaluation {
         pins: pins
       )
     }
-    let producers = package.modifiers.filter { $0.produces == identity }
+    let producers = modifiers(producing: identity)
     if !producers.isEmpty { return try producedFrom(producers, identity: identity, pins: pins) }
     throw missing(identity)
   }
@@ -107,12 +107,20 @@ extension Evaluation {
     return combination
   }
 
+  private func combinations(producing identity: String) -> [Combination] {
+    package.combinations(producing: identity).filter { $0.isFor(reader) }
+  }
+
+  private func modifiers(producing identity: String) -> [Modifier] {
+    package.modifiers.filter { $0.produces == identity && $0.isFor(reader) }
+  }
+
   /// The one combination producing an identity that applies here, if any.
   private func applicableCombination(_ identity: String, pins: Pins) throws(Refusal)
     -> Combination?
   {
     var applicable = [Combination]()
-    for combination in package.combinations(producing: identity)
+    for combination in combinations(producing: identity)
     where try combinationApplies(combination, pins: pins) {
       applicable.append(combination)
     }
@@ -134,7 +142,7 @@ extension Evaluation {
   ) throws(Refusal) -> Bool {
     guard !combination.documents.isEmpty else { return true }
     let evaluation = try under(combination.under)
-    let combined = Set(package.combinations.map(\.produces))
+    let combined = Set(package.combinations.filter { $0.isFor(reader) }.map(\.produces))
     var read = Set<String>()
     var readFromNoTable = false
     for identity in combination.of where package.identityNames.contains(identity) {
@@ -167,7 +175,7 @@ extension Evaluation {
       return tables
     }
     if let table = try table(identity, pins: pins) { return [table] }
-    let targets = package.modifiers.filter { $0.produces == identity }.map(\.target)
+    let targets = modifiers(producing: identity).map(\.target)
     guard !targets.isEmpty else { return [] }
     return try sources(try single(targets, identity: identity, in: targets), pins: pins)
   }

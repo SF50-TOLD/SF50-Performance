@@ -88,7 +88,8 @@ struct RunwaySearch {
     self.surface = surface
     self.aircraft = aircraft
     self.given = given
-    dataflow = aircraft.dataflow()
+    // The runway's values are the ones the manual describes it by, whichever reader uses them.
+    dataflow = aircraft.dataflow(for: .lookup)
     identities = dataflow.principalIdentities(of: phase).map(\.rawValue).sorted()
   }
 
@@ -446,7 +447,8 @@ struct RunwaySearch {
         of: identity,
         in: dataflow.configuration,
         selection: selection,
-        requested: selection
+        requested: selection,
+        reader: .lookup
       )
       .contains { $0.kind == .unextracted && $0.where.isEmpty }
     }

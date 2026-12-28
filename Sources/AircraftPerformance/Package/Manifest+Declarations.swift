@@ -18,10 +18,11 @@ extension Manifest {
 
     /// Whether it corrects each end of a segment before they are differenced.
     let eachEnd: Bool?
+    let reader: String?
 
     enum CodingKeys: String, CodingKey {
       case name, target, operation, value, driver, basis, stage, when, `where`, produces, reference,
-        status, documents, label
+        status, documents, label, reader
       case withDocuments = "with_documents"
       case eachEnd = "each_end"
     }
@@ -75,10 +76,11 @@ extension Manifest {
     let label: String
     let unit: String?
     let withDocuments: [String]?
+    let reader: String?
 
     enum CodingKeys: String, CodingKey {
       case name, produces, of, rule, coefficient, status, under, when, documents, `where`, label,
-        unit
+        unit, reader
       case withDocuments = "with_documents"
     }
   }
@@ -193,6 +195,7 @@ extension Manifest {
     let except: [String]?
     let `where`: [Test]?
     let several: [String]?
+    let reader: String?
     let reason: String
     let sources: [String]
 

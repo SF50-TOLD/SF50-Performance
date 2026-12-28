@@ -16,7 +16,7 @@ struct DataflowIndex: Sendable {
   /// Every identity the configuration can give.
   let identities: Set<String>
 
-  init(package: PerformancePackage, configuration: String) {
+  init(package: PerformancePackage, configuration: String, reader: TableReader?) {
     axes = package.declaredVariations(in: configuration)
     ineffective = package.ineffectiveValues(in: configuration)
     let included = package.configurationDocuments[configuration] ?? []
@@ -29,10 +29,10 @@ struct DataflowIndex: Sendable {
     )
     self.tables = tables.mapValues { $0.map(\.0) }
     let combinations = package.combinations.filter {
-      Set($0.withDocuments).isSubset(of: included)
+      $0.isFor(reader) && Set($0.withDocuments).isSubset(of: included)
     }
     let corrections = zip(package.modifiers, package.modifierDeclarations).filter { modifier, _ in
-      Set(modifier.withDocuments).isSubset(of: included)
+      modifier.isFor(reader) && Set(modifier.withDocuments).isSubset(of: included)
     }
     let modifiers = corrections.map(\.0)
     producers = Self.producers(
@@ -96,14 +96,21 @@ struct DataflowIndex: Sendable {
     let grown = direct.union(produced)
     return grown == direct ? direct : reachable(from: grown, by: modifiers)
   }
+
+  struct Key: Hashable {
+    let configuration: String
+    let reader: TableReader?
+  }
 }
 
 extension PerformancePackage {
-  /// A configuration's index, built when first asked for.
-  func dataflowIndex(of configuration: String) -> DataflowIndex {
-    if let known = dataflowIndexes.withLock({ $0[configuration] }) { return known }
-    let index = DataflowIndex(package: self, configuration: configuration)
-    dataflowIndexes.withLock { $0[configuration] = index }
+  /// A configuration's index of what one reader's calculations use, or with none named, either's,
+  /// built when first asked for.
+  func dataflowIndex(of configuration: String, for reader: TableReader? = nil) -> DataflowIndex {
+    let key = DataflowIndex.Key(configuration: configuration, reader: reader)
+    if let known = dataflowIndexes.withLock({ $0[key] }) { return known }
+    let index = DataflowIndex(package: self, configuration: configuration, reader: reader)
+    dataflowIndexes.withLock { $0[key] = index }
     return index
   }
 

@@ -223,7 +223,7 @@ struct Basis: Sendable {
 }
 
 /// A correction to a table's result or to one of its inputs.
-struct Modifier: Sendable {
+struct Modifier: Sendable, ReaderBound {
   static let inputTarget = "input:"
 
   let name: String
@@ -247,6 +247,8 @@ struct Modifier: Sendable {
 
   /// Whether it corrects each end of a segment before they are differenced.
   let correctsEachEnd: Bool
+
+  let reader: TableReader?
 
   /// Whether the target is an input rather than a table's result.
   var correctsInput: Bool { target.hasPrefix(Self.inputTarget) }
@@ -310,6 +312,7 @@ struct Modifier: Sendable {
     documents = entry.documents
     withDocuments = entry.withDocuments ?? []
     correctsEachEnd = entry.eachEnd ?? false
+    reader = try entry.reader.map(TableReader.decoding)
   }
 
   enum Operation: String, Sendable {
@@ -318,7 +321,7 @@ struct Modifier: Sendable {
 }
 
 /// A result the manual defines from several identities.
-struct Combination: Sendable {
+struct Combination: Sendable, ReaderBound {
   let name: String
 
   /// Short text naming the rule to a user.
@@ -340,6 +343,8 @@ struct Combination: Sendable {
 
   /// The result's unit, where it isn't the one the identities' units give.
   let unit: String?
+
+  let reader: TableReader?
 
   /// Whether it gives another identity unchanged, as it is under other choices.
   var isRestatement: Bool {
@@ -378,6 +383,7 @@ struct Combination: Sendable {
     when = entry.when ?? [:]
     self.where = try Test.list(entry.where)
     unit = entry.unit
+    reader = try entry.reader.map(TableReader.decoding)
   }
 
   /// The result's unit for the operands' units, in `of` order, each nil where none is known: the one

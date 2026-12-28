@@ -5,7 +5,7 @@
 #endif
 
 /// Identities a package gives no figure for under some variation values.
-struct PackageRefusal: Sendable {
+struct PackageRefusal: Sendable, ReaderBound {
   let kind: Manifest.Refusal.Kind
 
   /// Axis to value; a nil value matches an axis the selection leaves unset.
@@ -23,6 +23,7 @@ struct PackageRefusal: Sendable {
   /// Axes that must each hold more than one value for it to apply.
   let several: [String]
 
+  let reader: TableReader?
   let reason: String
   let sources: [String]
 
@@ -38,6 +39,7 @@ struct PackageRefusal: Sendable {
     exceptions = entry.except ?? []
     self.where = try Test.list(entry.where)
     several = entry.several ?? []
+    reader = try entry.reader.map(TableReader.decoding)
     reason = entry.reason
     sources = entry.sources
   }

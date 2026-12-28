@@ -60,6 +60,16 @@ print(run.figure?.reader as Any, run.isOutsideData)
 
 Operating limits that come from tables are always looked up, whichever reader you choose.
 
+### Rules for one reader
+
+A package may have a correction or a refusal for tables only, or for equations only. The table reader
+keeps to what the manual states. The equations may also estimate what it leaves out, such as the
+distance a slope saves where the manual corrects only the ground run. Such a figure is
+``DataStatus/estimated``.
+
+These rules go with the way a whole figure was read. A figure that no equation could be used for
+is the table reader's, under the tables' rules, whichever preference was asked for.
+
 ### What an uncertainty means
 
 A figure read by equation has the value ``Value/valueWithUncertainty(_:uncertainty:)``. The
@@ -81,6 +91,9 @@ It isn't a confidence interval, and it isn't a bound:
   plus its uncertainty.
 
 Don't call it a safety margin. For a margin, set a safety factor in ``PerformancePolicies``.
+
+The uncertainty is that of the equations alone. It leaves out how far an estimated correction may be
+off.
 
 A figure looked up in a table has no uncertainty stated. That doesn't mean it is exact.
 

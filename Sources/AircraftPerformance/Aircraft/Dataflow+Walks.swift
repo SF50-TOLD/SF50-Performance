@@ -193,14 +193,20 @@ extension Dataflow {
   }
 
   private func refusals(of identity: String, _ selection: ResolvedSelection) -> [PackageRefusal] {
-    package.refusals(of: identity, in: configuration, selection: selection, requested: selection)
+    package.refusals(
+      of: identity,
+      in: configuration,
+      selection: selection,
+      requested: selection,
+      reader: reader
+    )
   }
 
   /// The axes of the refusals that may concern an identity. A value no airframe has is refused for
   /// every identity, which doesn't make its axis bear on this one.
   private func refusedAxes(_ identity: String, _ selection: ResolvedSelection) -> Set<String> {
     let refusals = (package.refusals[configuration] ?? []).filter { refusal in
-      refusal.kind != .ineffective && refusal.covers(identity)
+      refusal.kind != .ineffective && refusal.isFor(reader) && refusal.covers(identity)
         && refusal.conditions.allSatisfy { axis, value in
           value.map { meets($0, on: axis, selection, .consistent) } ?? true
         }
@@ -339,8 +345,10 @@ extension Dataflow {
   /// whatever the inputs, no correction that applies whatever the inputs lacks its own data, and
   /// something that may give it reads only identities that have data too.
   /// An `unselected` refusal says an axis is still to be chosen, so it isn't a want of data.
+  /// Data either reader has is data for both together.
   func hasData(_ identity: String, _ choices: [String: VariationChoice]) -> Bool {
-    hasData(DataKey(identity: identity, choices: choices), visiting: [])
+    if !byReader.isEmpty { return byReader.contains { $0.hasData(identity, choices) } }
+    return hasData(DataKey(identity: identity, choices: choices), visiting: [])
   }
 
   private func hasData(_ key: DataKey, visiting: Set<DataKey>) -> Bool {
@@ -378,9 +386,13 @@ extension Dataflow {
   }
 
   /// The refusals that leave an identity without data under the chosen values: its own, else those
-  /// of the identities it can't be computed without.
+  /// of the identities it can't be computed without. Where neither reader has data, they are those
+  /// of the tables' reader, which a figure is refused by last.
   func obstacles(to identity: String, _ choices: [String: VariationChoice]) -> [PackageRefusal] {
-    obstacles(to: DataKey(identity: identity, choices: choices), visiting: [])
+    if let tables = byReader.first {
+      return hasData(identity, choices) ? [] : tables.obstacles(to: identity, choices)
+    }
+    return obstacles(to: DataKey(identity: identity, choices: choices), visiting: [])
   }
 
   private func obstacles(to key: DataKey, visiting: Set<DataKey>) -> [PackageRefusal] {

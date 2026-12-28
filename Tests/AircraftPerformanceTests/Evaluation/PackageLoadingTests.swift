@@ -54,6 +54,7 @@ struct `Package loading` {
       ("metric-twin", #""side": "maximum""#, #""side": "guess""#),
       ("metric-twin", #""side": "above""#, #""side": "guess""#),
       ("metric-twin", #""kind": "equipment""#, #""kind": "guess""#),
+      ("commuter", #""reason": "Fixture"#, #""reader": "guess", "reason": "Fixture"#),
       ("trainer", #""kind": "supplement""#, #""kind": "guess""#),
       ("trainer", #""status": "unapproved""#, #""status": "guess""#),
       ("trainer", #""serial_suffix": "significant""#, #""serial_suffix": "guess""#)

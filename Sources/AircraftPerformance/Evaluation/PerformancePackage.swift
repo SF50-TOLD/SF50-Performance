@@ -14,7 +14,7 @@ public final class PerformancePackage: Sendable {
   /// The features beyond a format's core that this reader implements.
   public static let supportedFeatures: Set<String> = [
     "combination-documents", "cumulative-bands", "embodied-selection", "extrapolation-uncertainty",
-    "gradient-unit", "multiple-selection", "result-limits", "segment-ends",
+    "gradient-unit", "multiple-selection", "reader-rules", "result-limits", "segment-ends",
     "segment-start-bounds", "selection-limits", "solution-corrections", "strict-limits",
     "true-airspeed", "undirected-inputs", "unset-equipment-limits"
   ]
@@ -62,6 +62,9 @@ public final class PerformancePackage: Sendable {
   let documentEntries: [String: Manifest.Document]
   let modificationEntries: [String: Manifest.Modification]
 
+  /// Whether some declaration applies to one reader's calculations alone.
+  let hasReaderRules: Bool
+
   /// The names of ``identities``.
   let identityNames: Set<String>
 
@@ -78,7 +81,7 @@ public final class PerformancePackage: Sendable {
   private let identityUnits: [String: Set<String>]
   let loadedEquations = Mutex<[String: PackageEquation]>([:])
   let loadedResiduals = Mutex<[String: Residual]?>(nil)
-  let dataflowIndexes = Mutex<[String: DataflowIndex]>([:])
+  let dataflowIndexes = Mutex<[DataflowIndex.Key: DataflowIndex]>([:])
   let printedNumbers = Mutex<[String: [Double]]?>(nil)
 
   /// The package's configuration names.
@@ -134,6 +137,9 @@ public final class PerformancePackage: Sendable {
     modifierDeclarations = modifiers.map { Dataflow.Declaration($0) }
     modifiersByResult = Dictionary(grouping: modifiers) { $0.produces ?? $0.target }
     combinations = try manifest.combinations.map { entry throws(Refusal) in try Combination(entry) }
+    hasReaderRules =
+      modifiers.contains { $0.reader != nil } || combinations.contains { $0.reader != nil }
+      || refusals.values.joined().contains { $0.reader != nil }
     interpolations = try (manifest.interpolations ?? []).map { entry throws(Refusal) in
       try Interpolation(entry)
     }

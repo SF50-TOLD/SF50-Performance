@@ -23,7 +23,8 @@ extension Evaluation {
       of: identity,
       in: configuration,
       selection: selection,
-      requested: requested
+      requested: requested,
+      reader: reader
     ) where try passesIfGiven(refusal.where, pins: pins) {
       applying.append(refusal)
     }

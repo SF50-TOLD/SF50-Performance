@@ -1,3 +1,5 @@
+import Foundation
+import MeasurementKit
 import Testing
 
 @testable import AircraftPerformance
@@ -28,6 +30,45 @@ struct `Axis options` {
       ]
     )
     #expect(surface.defaultChoice == .baseline("paved"))
+  }
+
+  @Test(
+    arguments: [(.lookup, false), (.preferEquation, true)]
+      as [(TableReaderPreference, Bool)]
+  )
+  func `has data for a value that only the tables' reader refuses`(
+    reader: TableReaderPreference,
+    isGiven: Bool
+  ) throws {
+    let reason = #""reason": "Fixture: no takeoff data"#
+    try Fixtures.withAircraft(
+      "commuter",
+      "afm",
+      replacing: [(reason, #""reader": "table", "# + reason)]
+    ) { airplane in
+      let contamination = try options(
+        "runway-contamination",
+        of: airplane,
+        for: [.takeoffGroundRoll]
+      )
+      let water = contamination.options.first { $0.value == "water" }
+      var inputs = Inputs()
+      inputs.set(.weight, Measurement(value: 2500, unit: UnitMass.pounds))
+      inputs.set(.temperature, Measurement(value: 20, unit: UnitTemperature.celsius))
+      for wind in [Variable.headwind, .tailwind] {
+        inputs.set(wind, Measurement(value: 0, unit: UnitSpeed.knots))
+      }
+      inputs.set(.slope, Measurement(value: 0, unit: UnitSlope.percent))
+      let run = Calculation(
+        aircraft: airplane,
+        choices: ["runway-contamination": "water"],
+        inputs: inputs,
+        reader: reader
+      ).evaluate(.takeoffGroundRoll)
+
+      #expect(water?.availability == .available)
+      #expect((run.refusal == nil) == isGiven)
+    }
   }
 
   @Test

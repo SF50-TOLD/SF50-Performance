@@ -42,11 +42,12 @@ extension Evaluation {
   }
 
   func outputModifiers(_ identity: String) -> [Modifier] {
-    modifiers ? package.outputModifiers(of: identity) : []
+    modifiers ? package.outputModifiers(of: identity).filter { $0.isFor(reader) } : []
   }
 
   func inputModifiers(_ identity: String, name: String) -> [Modifier] {
-    modifiers ? package.inputModifiers(of: identity, variable: name) : []
+    guard modifiers else { return [] }
+    return package.inputModifiers(of: identity, variable: name).filter { $0.isFor(reader) }
   }
 
   func run(

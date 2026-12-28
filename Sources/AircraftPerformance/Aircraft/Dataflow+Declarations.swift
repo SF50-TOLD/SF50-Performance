@@ -212,7 +212,8 @@ extension Dataflow {
       table.conditions.allSatisfy { meets($0.value, on: $0.key, selection, .consistent) }
     }
     if !own.isEmpty || seen.contains(identity) { return Set(own.map(\.document)) }
-    let targets = package.modifiers.filter { $0.produces == identity }.map(\.targetIdentity)
+    let targets = package.modifiers.filter { $0.produces == identity && $0.isFor(reader) }
+      .map(\.targetIdentity)
     return targets.reduce(into: []) {
       $0.formUnion(documents(of: $1, selection, seen: seen.union([identity])))
     }

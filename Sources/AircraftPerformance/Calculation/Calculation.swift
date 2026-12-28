@@ -185,7 +185,7 @@ public struct Calculation: Sendable {
     -> Result<ResolvedChoices, Refusal>
   {
     Result { () throws(Refusal) in
-      try aircraft.choices(for: identities, given: choices) {
+      try aircraft.choices(for: identities, given: choices, reader: reader.onlyReader) {
         ends(aircraft.equipment.merging(choices), from: start)
       }
     }
@@ -360,7 +360,7 @@ public struct Calculation: Sendable {
   ) -> Refusal {
     guard case .unselected(let axes) = refusal.kind, let axis = axes.first else { return refusal }
     let rule = DefaultRule(
-      dataflow: aircraft.dataflow(),
+      dataflow: aircraft.dataflow(for: reader.onlyReader),
       equipment: aircraft.equipment,
       requested: [identity]
     )

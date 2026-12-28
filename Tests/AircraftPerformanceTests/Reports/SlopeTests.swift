@@ -16,6 +16,8 @@ private enum SlopeData {
   case uphillAlone
   /// Uphill lengths are corrected, and downhill ones refused as unsupported.
   case downhillUnsupported
+  /// Uphill lengths are corrected, and downhill ones only where equations are read.
+  case downhillByEquation
   /// Lengths are corrected up to 2% either way.
   case upToTwoPercent
 
@@ -75,7 +77,7 @@ private enum SlopeData {
     switch self {
       case .uncorrected, .levelOnly: false
       case .uphillOnly, .uphillAlone, .downhillUnsupported: modifier["label"] as? String == "uphill"
-      case .upToTwoPercent: true
+      case .upToTwoPercent, .downhillByEquation: true
     }
   }
 
@@ -83,11 +85,14 @@ private enum SlopeData {
     guard Self.isForSlope(modifier), let driver = modifier["driver"] as? [String: Any] else {
       return modifier
     }
+    if case .downhillByEquation = self, modifier["label"] as? String == "downhill" {
+      return modifier.merging(["reader": "equation"]) { $1 }
+    }
     let bounds: [String: Any] =
       switch self {
         case .uphillOnly: ["side": "both", "limits": [0, NSNull()] as [Any]]
         case .upToTwoPercent: ["limits": [-2, 2]]
-        case .uncorrected, .levelOnly, .uphillAlone, .downhillUnsupported: [:]
+        case .uncorrected, .levelOnly, .uphillAlone, .downhillUnsupported, .downhillByEquation: [:]
       }
     return modifier.merging(["driver": driver.merging(bounds) { $1 }]) { $1 }
   }
@@ -95,9 +100,10 @@ private enum SlopeData {
 
 private func withSlopes(
   _ data: SlopeData,
+  reader: TableReaderPreference = .lookup,
   _ body: (PerformanceCalculator) throws -> Void
 ) throws {
-  try Commuter.withCalculator(editing: data.apply(to:), body)
+  try Commuter.withCalculator(reader: reader, editing: data.apply(to:), body)
 }
 
 private func feet(_ figure: ReportFigure<UnitLength>) -> Double? {
@@ -196,6 +202,25 @@ struct `Lengths on a slope the data doesn't cover` {
       #expect(feet(downhill.results.takeoffRun) == feet(level))
       let informed = try note("level_runway_length", in: about)
       #expect(informed.severity == .info)
+    }
+  }
+
+  /// Of the fixture's lengths, only the takeoff run's table names an equation.
+  @Test(
+    arguments: [(.lookup, false), (.preferEquation, true)]
+      as [(TableReaderPreference, Bool)]
+  )
+  func `takes the credit equations alone are given only where one is read`(
+    reader: TableReaderPreference,
+    isCredited: Bool
+  ) throws {
+    try withSlopes(.downhillByEquation, reader: reader) { calculator in
+      let level = calculator.takeoff(Commuter.request()).results
+      let downhill = calculator.takeoff(Commuter.request(slope: -0.01)).results
+      let run = try #require(feet(downhill.takeoffRun))
+
+      #expect(try (run < #require(feet(level.takeoffRun))) == isCredited)
+      #expect(feet(downhill.takeoffDistance) == feet(level.takeoffDistance))
     }
   }
 

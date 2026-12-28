@@ -98,15 +98,21 @@ extension PerformancePackage {
   }
 
   /// The refusals of a configuration that refuse an identity under a selection wherever their tests
-  /// hold, `ineffective` ones judged against what the user's choices resolve to.
+  /// hold, `ineffective` ones judged against what the user's choices resolve to. With no reader
+  /// named, they are those of either.
   func refusals(
     of identity: String,
     in configuration: String,
     selection: ResolvedSelection,
-    requested: ResolvedSelection
+    requested: ResolvedSelection,
+    reader: TableReader?
   ) -> [PackageRefusal] {
     (refusals[configuration] ?? []).filter { refusal in
-      refusal.concerns(identity, selection: refusal.kind == .ineffective ? requested : selection)
+      refusal.isFor(reader)
+        && refusal.concerns(
+          identity,
+          selection: refusal.kind == .ineffective ? requested : selection
+        )
     }
   }
 
