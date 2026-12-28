@@ -217,7 +217,7 @@ extension Evaluation {
       source: .interpolation(name: band.name, variable: Variable(rawValue: band.variable)),
       identity: Identity(rawValue: band.identity),
       input: nil,
-      label: band.name,
+      label: band.label(in: package.unit(of: Variable(rawValue: band.variable))),
       before: before.limited,
       after: after.limited,
       conditions: [:]

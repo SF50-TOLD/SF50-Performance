@@ -476,6 +476,10 @@ struct Interpolation: Sendable {
     endsBeyondLimits = entry.endsBeyondLimits ?? false
   }
 
+  private static func text(_ value: Double) -> String {
+    value.formatted(.number.precision(.fractionLength(0...2)))
+  }
+
   /// Whether it applies in a configuration of `documents`: it names none, or one of them.
   func applies(with documents: Set<String>) -> Bool {
     self.documents.isEmpty || !documents.isDisjoint(with: self.documents)
@@ -487,6 +491,25 @@ struct Interpolation: Sendable {
   /// The result at an input value between the two printed values, from the results at each.
   func interpolate(_ value: Double, below: Double, above: Double) -> Double {
     below + (above - below) * (value - between.0) / (between.1 - between.0)
+  }
+
+  /// The printed values it lies between, in words. The unit is the one the package gives the input in.
+  func label(in unit: PackageUnit?) -> String {
+    let (low, high) = (Self.text(between.0), Self.text(between.1))
+    let input = variable.replacing("-", with: " ")
+    guard let symbol = unit?.symbol else {
+      return String(
+        localized: "Interpolated between \(low) and \(high) of \(input)",
+        bundle: .module,
+        comment: "A performance adjustment. The arguments are two numbers and what they measure."
+      )
+    }
+    return String(
+      localized: "Interpolated between \(low) and \(high) \(symbol) of \(input)",
+      bundle: .module,
+      comment:
+        "A performance adjustment. The arguments are two numbers, their unit and what they measure."
+    )
   }
 }
 

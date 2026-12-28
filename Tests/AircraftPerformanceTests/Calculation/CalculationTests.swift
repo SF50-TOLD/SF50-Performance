@@ -834,10 +834,12 @@ struct `Figures` {
     #expect(figure.statuses == [.estimated])
     #expect(figure.worstStatus == .estimated)
     #expect(figure.statusContributions.map(\.name) == ["climb-time-by-weight"])
-    #expect(
-      figure.contributions.map(\.source)
-        .contains(.interpolation(name: "climb-time-by-weight", variable: .weight))
+    let interpolation = try #require(
+      figure.contributions.first {
+        $0.source == .interpolation(name: "climb-time-by-weight", variable: .weight)
+      }
     )
+    #expect(interpolation.label == "Interpolated between 8,000 and 10,000 lb of weight")
   }
 
   @Test

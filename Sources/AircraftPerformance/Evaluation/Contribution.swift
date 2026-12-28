@@ -9,7 +9,8 @@ public struct Contribution: Sendable, Hashable {
   /// The input corrected, for an input correction.
   public let input: Variable?
 
-  /// The package's display text, or the declaration's name where it has none.
+  /// The step in words: the package's display text, or for an interpolation the printed values it
+  /// lies between. A solution has its declaration's name.
   public let label: String
 
   /// The value before the step: the running value a correction starts from, a combination's first

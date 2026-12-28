@@ -121,6 +121,30 @@
       "comment": "A performance adjustment: a climb gradient derived from a rate of climb.",
       "extractionState": "manual"
     },
+    "Interpolated between %@ and %@ %@ of %@": {
+      "comment": "A performance adjustment. The arguments are two numbers, their unit and what they measure.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interpolated between %1$@ and %2$@ %3$@ of %4$@"
+          }
+        }
+      }
+    },
+    "Interpolated between %@ and %@ of %@": {
+      "comment": "A performance adjustment. The arguments are two numbers and what they measure.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interpolated between %1$@ and %2$@ of %3$@"
+          }
+        }
+      }
+    },
     "Landing distance of %@ exceeds the available %@.": {
       "comment": "A performance note. The arguments are the required and available distances.",
       "extractionState": "manual",
