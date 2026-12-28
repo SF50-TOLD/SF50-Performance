@@ -193,9 +193,11 @@ extension Dataflow {
     package.refusals(of: identity, in: configuration, selection: selection, requested: selection)
   }
 
+  /// The axes of the refusals that may concern an identity. A value no airframe has is refused for
+  /// every identity, which doesn't make its axis bear on this one.
   private func refusedAxes(_ identity: String, _ selection: ResolvedSelection) -> Set<String> {
     let refusals = (package.refusals[configuration] ?? []).filter { refusal in
-      refusal.covers(identity)
+      refusal.kind != .ineffective && refusal.covers(identity)
         && refusal.conditions.allSatisfy { axis, value in
           value.map { meets($0, on: axis, selection, .consistent) } ?? true
         }

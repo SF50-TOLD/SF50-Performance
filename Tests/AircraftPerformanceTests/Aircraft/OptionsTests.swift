@@ -46,11 +46,14 @@ struct `Axis options` {
   }
 
   @Test
-  func `marks a value the airframe can't have as ineffective`() throws {
+  func `marks a value the airframe can't have as ineffective, where its axis matters`() throws {
     let airplane = try Fixtures.aircraft("trainer", "poh")
 
     let flaps = try options("landing-flaps", of: airplane, for: [.landingGroundRoll])
 
+    let takeoff = try airplane.options(for: [.takeoffGroundRoll])
+
+    #expect(!takeoff.map(\.variation.axis).contains("landing-flaps"))
     guard case .ineffective = flaps.options.last?.availability else {
       Issue.record("\(flaps.options)")
       return
