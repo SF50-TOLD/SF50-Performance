@@ -211,7 +211,7 @@ extension Message {
           comment: "A performance note. The argument is a height."
         )
       case .assumedDepth(let assumed):
-        let depth = text(.init(value: assumed.value, unit: nil), symbol: assumed.unit.symbol)
+        let depth = text(.init(value: assumed.value, unit: nil), symbol: assumed.unit.writtenSymbol)
         return String(
           localized: "A contaminant depth of \(depth) was assumed.",
           bundle: .module,

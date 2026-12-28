@@ -64,7 +64,7 @@ public struct PackageUnit: PackageName {
   var slope: UnitSlope? { self == "percent" ? .percent : dimension as? UnitSlope }
 
   /// The unit as written after a number.
-  var symbol: String { (dimension ?? slope)?.symbol ?? rawValue }
+  var symbol: String { (dimension ?? slope)?.writtenSymbol ?? rawValue }
 
   /// How an airspeed in it is measured; nil for any other unit.
   public var airspeed: AirspeedKind? {

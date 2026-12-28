@@ -60,6 +60,11 @@ public struct DisplayUnits: Sendable, Hashable {
   }
 }
 
+extension Dimension {
+  /// The symbol written after a number: Foundation's, but "kt" for knots, as aviation writes them.
+  var writtenSymbol: String { self == UnitSpeed.knots ? "kt" : symbol }
+}
+
 /// Writes measurements for note and adjustment descriptions.
 ///
 /// Open-source Foundation has no measurement format style, so on Linux a measurement is written as
@@ -92,6 +97,10 @@ enum MeasurementText {
         : .number.precision(.fractionLength(0...decimals)),
       numberStyle = plusSign ? rounded.sign(strategy: .always()) : rounded
 
+    if unit.writtenSymbol != unit.symbol {
+      let space = width == .narrow ? "" : " "
+      return "\(converted.value.formatted(numberStyle))\(space)\(unit.writtenSymbol)"
+    }
     #if canImport(Darwin)
       let unitWidth: Measurement<UnitType>.FormatStyle.UnitWidth =
         switch width {

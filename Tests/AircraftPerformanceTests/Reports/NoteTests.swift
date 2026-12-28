@@ -547,6 +547,15 @@ struct `Report notes` {
     #expect(guidance.message().contains("fixture"))
   }
 
+  @Test
+  func `writes knots as kt`() {
+    let note = PerformanceNote(
+      .crosswindAboveDemonstrated(crosswind: knots(12.4), demonstrated: knots(12))
+    )
+
+    #expect(note.message().contains("12.4 kt"))
+  }
+
   @Test(
     arguments: [
       (.crosswindAboveDemonstrated(crosswind: knots(12.4), demonstrated: knots(12)), "12.4", "12"),
