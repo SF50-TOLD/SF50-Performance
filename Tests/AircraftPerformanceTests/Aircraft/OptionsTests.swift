@@ -108,6 +108,42 @@ struct `Axis options` {
   }
 
   @Test
+  func `lists an axis that only decides which limit applies`() throws {
+    let airplane = try Fixtures.aircraft("metric-twin", "standard")
+
+    let tires = try options("tires", of: airplane, for: [.takeoffGroundRoll])
+
+    #expect(tires.options.map(\.availability) == [.available, .available])
+  }
+
+  /// The fixture's climb rate has a table for each value of `anti-ice`, which nothing about a landing
+  /// names.
+  @Test
+  func `lists an axis that a limit's own value depends on`() throws {
+    try Fixtures.withCopy(of: "commuter") { copy in
+      func isListed() throws -> Bool {
+        let airplane = try Aircraft(
+          package: PerformancePackage(directory: copy),
+          configuration: "afm"
+        )
+        return try airplane.options(for: [.landingGroundRoll])
+          .contains { $0.variation.axis == "anti-ice" }
+      }
+      #expect(try !isListed())
+
+      let limit: [String: Any] = [
+        "name": "climb-limit", "value": "climb/climb-rate", "unit": "lb", "sources": ["fixture"],
+        "conditions": [String: Any](), "bounds": "weight", "side": "maximum",
+        "identities": ["landing/ground-roll"], "where": [Any](), "requires": [Any](),
+        "excludes": [Any]()
+      ]
+      try Fixtures.add([limit], to: "limits", of: copy)
+
+      #expect(try isListed())
+    }
+  }
+
+  @Test
   func `requires a choice where the default rule would ask`() throws {
     let airplane = try Fixtures.aircraft("jet", "afm")
 

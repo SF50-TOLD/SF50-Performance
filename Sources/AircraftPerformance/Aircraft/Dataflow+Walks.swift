@@ -172,15 +172,18 @@ extension Dataflow {
     return isNamed
   }
 
-  /// Every axis of the configuration that anything about an identity names.
+  /// Every axis of the configuration that anything about an identity names, the limits on it and what
+  /// their values are computed from included.
   func axes(metBy identity: String, _ choices: [String: VariationChoice]) -> Set<String> {
     var found = Set<String>()
-    walk(identity, choices, match: .consistent, opening: Set(axes.keys)) { step in
+    let opened = Set(axes.keys)
+    walk(identity, choices, match: .consistent, opening: opened, others: possibleLimits(on:_:)) {
+      step in
       for declaration in step.producers + step.interpolations + step.corrections {
         found.formUnion(namedAxes(of: declaration, [:]))
       }
       found.formUnion(refusedAxes(step.node.identity, step.selection))
-      found.formUnion(limitedAxes(step.node.identity))
+      found.formUnion(limitedAxes(step.node.identity, step.selection))
     }
     return found.filter { axes[$0] != nil }
   }
@@ -205,12 +208,28 @@ extension Dataflow {
     return Set(refusals.flatMap(\.conditions.keys))
   }
 
-  private func limitedAxes(_ identity: String) -> Set<String> {
-    Set(
-      (package.limits[configuration] ?? [])
-        .filter { $0.boundsAxis && $0.identities.contains(identity) }
-        .compactMap(\.bounds)
-    )
+  /// The limits on an identity whose conditions a selection meets, or may, an axis it leaves unset
+  /// taking any value.
+  private func limits(on identity: String, _ selection: ResolvedSelection) -> [PackageLimit] {
+    (package.limits[configuration] ?? []).filter { limit in
+      limit.bounds != nil && limit.identities.contains(identity) && limit.admits(airframe)
+        && limit.conditions.allSatisfy { meets($1, on: $0, selection, .consistent) }
+    }
+  }
+
+  private func possibleLimits(on node: Node, _ selection: ResolvedSelection) -> [Declaration] {
+    limits(on: node.identity, selection).map {
+      Declaration($0, under: limit($0, unsetUnder: selection))
+    }
+  }
+
+  /// The axes that limits on an identity bound, and those that decide which of them apply.
+  private func limitedAxes(_ identity: String, _ selection: ResolvedSelection) -> Set<String> {
+    limits(on: identity, selection).reduce(into: []) { axes, limit in
+      axes.formUnion(limit.conditions.keys)
+      axes.formUnion(limit.where.flatMap(\.selectedAxes))
+      if limit.boundsAxis, let axis = limit.bounds { axes.insert(axis) }
+    }
   }
 }
 
