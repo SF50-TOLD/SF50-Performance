@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## [3.2.0] - 2026-12-28
 
 The library works for any airplane and holds no data. It reads *data packages* that you supply, in
 place of the Cirrus SF50 and SR22 data that 2.x had built in. Almost every type that named an
@@ -21,6 +21,10 @@ Figures change too, even where the call is a direct translation. Read
 - `Aircraft.options(for:given:)`, the choices that bear on a phase, such as flaps or anti-ice, with
   what each gives and what is used where none is chosen. A choice that must be made comes back as a
   question in the report
+- `PerformanceCalculator.takeoffIdentities`, `landingIdentities`, `climbProfileIdentities(of:)` and
+  `timeFuelDistanceIdentities`: everything a report may show. Give them to
+  `Aircraft.options(for:given:)` to offer the choices that only a limit weight, a speed or a
+  go-around depends on
 - `RunwayRequest` and `ClimbRequest`, which hold everything a report is computed from
 - Field lengths, accelerate-stop and accelerate-go distances, approach and other speeds, limit
   weights, climb rates and go-around climbs in the reports, for aircraft whose manuals give them
@@ -40,6 +44,12 @@ Figures change too, even where the call is a direct translation. Read
   gradient
 - `EquationReading`, how an equation gave a figure, with an `uncertainty` that grows with the
   distance beyond the printed data
+- Package features for what only some manuals need: `gradient-unit`, a climb gradient printed as a
+  percentage; `segment-start-bounds`, no figure for a climb or descent that starts beyond a bound of
+  its equation; and `reader-rules`, a correction or refusal that applies only to figures read from
+  tables, or only to those read by equation
+- `ConfigurationNote.isUnapplied`, for a stated effect that the figures leave out. Reports have it
+  as a `configuration_note` about each of those figures
 - Documentation of the whole library, as a DocC catalog
 
 ### Changed
@@ -52,13 +62,14 @@ Figures change too, even where the call is a direct translation. Read
   never another condition's figure. On turf that goes for a wet runway and a runway condition code
   only. What `Contamination` can describe is unchanged
 - Notes come with the report, in one order, each naming the fields it is about
+- Notes and correction labels write knots as “kt”. Those that Foundation formats had “kn”
 - The library reads format 3 of the data package. It refuses formats 1 and 2, and a package that
   uses a feature it doesn't know
 
 ### Removed
 
 - All aircraft data. The package [AircraftData](https://github.com/SF50-TOLD/AircraftData) has it for
-  the SF50, the SR22 and 56 other types
+  the SF50, the SR22 and 58 other types
 - The types specific to the SF50 and SR22, and the protocols for replacing the performance model or
   service
 
@@ -98,6 +109,10 @@ These are the reasons a figure differs from 2.x for the same input.
 - A table for a contaminated runway is entered with the corrected dry ground run
 - There is no figure for a wind beyond the range a correction is published for, or for a pair of
   conditions the manual doesn't combine
+- A length printed for a level runway only, or corrected for a slope one way only, is given as the
+  level runway's on any other slope, with the note `level_runway_length`. It warns where the slope
+  makes the distance longer, and informs where no credit is taken. Slopes under 0.05% aren't noted.
+  A slope beyond those a length is corrected for has no figure
 
 #### Runway condition codes and safety factors
 
@@ -144,6 +159,8 @@ These are the reasons a figure differs from 2.x for the same input.
 - A figure beyond the printed values has the status `estimated` and a note `offscale_low` or
   `offscale_high`
 - An equation doesn't extrapolate a contaminant's depth
+- A climb or descent that starts beyond a bound of its equation, such as an altitude below the
+  lowest it describes, has no figure
 - The stated uncertainty is smaller within the printed values, since corrections don't add a share
   of their own, and grows beyond them. It is one standard deviation, not a confidence interval
 
@@ -153,6 +170,8 @@ These are the reasons a figure differs from 2.x for the same input.
 - A demonstrated crosswind is noted as `crosswind_exceeds_demonstrated`, apart from a crosswind
   limit, and only for the flap settings the manual gives one for
 - There is no tailwind limit where the manual only prints corrections up to some tailwind
+- Where there is no takeoff run to compare with the runway, the takeoff distance has to fit the run
+  available as well as the distance available
 
 #### Limit searches
 
@@ -179,7 +198,7 @@ let report = try calculator.landing(
   runway: runway
 )
 
-// 3.0
+// 3.2
 let catalog = try AircraftCatalog(bundles: bundles)
 let aircraft = try Aircraft(package: catalog.package("sf50"), configuration: "g2+")
 let calculator = PerformanceCalculator(
@@ -201,7 +220,7 @@ packages for the SF50 and SR22. Yours may differ. `aircraft.options(for:)` lists
 
 #### Aircraft and its options
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `Aircraft`, an enum | A struct: `Aircraft(package:configuration:airframe:equipment:)` |
 | `Aircraft.sf50(_:)`, `Aircraft.sr22(_:)` | `catalog.package("sf50")`, `catalog.package("sr22")`, with a configuration from the rows below |
@@ -222,7 +241,7 @@ packages for the SF50 and SR22. Yours may differ. `aircraft.options(for:)` lists
 
 A flap setting is a choice on the package's `.flaps` axis, and ice is a choice of its own.
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `FlapSetting.flapsUp` | `[.flaps: "up"]` |
 | `FlapSetting.flaps50` | `[.flaps: "50"]` |
@@ -238,7 +257,7 @@ A flap setting is a choice on the package's `.flaps` axis, and ice is a choice o
 
 #### Capabilities and manuals
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `Aircraft.capabilities`, `PerformanceCapability`, `PerformanceCapability.init(rawValue:)` | `aircraft.identities`, the figures its data gives, and `aircraft.options(for:)`. After a report, `unavailableFields` |
 | `PerformanceCapability.vref` | `identities.contains(.landingSpeedVref)` |
@@ -267,7 +286,7 @@ A flap setting is a choice on the package's `.flaps` axis, and ice is a choice o
 Limits come from the package and can depend on the choices, so most properties are functions. Each
 result is optional, nil where the manual sets no such limit.
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `AircraftLimitations.init(maxTakeoffWeight:maxLandingWeight:maxZeroFuelWeight:maxEnrouteAltitude:maxAirportElevation:minAirportElevation:maxTakeoffElevation:maxTailwind:demonstratedCrosswind:maxFuel:minTemperature:maxTemperature:)` | Nothing. Limits can't be made up in code. Put them in a package |
 | `maxTakeoffWeight`, `maxLandingWeight`, `maxZeroFuelWeight`, `maxFuel`, `maxEnrouteAltitude`, `maxAirportElevation`, `minAirportElevation` | The same names with `(choices:)`, such as `maxTakeoffWeight(choices:)`. `choices` can be left out |
@@ -279,7 +298,7 @@ result is optional, nil where the manual sets no such limit.
 
 #### `PerformanceSettings` and `PerformanceModelKind`
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `PerformanceSettings`, `PerformanceSettings.init(aircraft:modelKind:safetyFactorDry:safetyFactorContaminated:VREFAdditive:)` | The arguments of `PerformanceCalculator(aircraft:policies:reader:mode:)` |
 | `PerformanceSettings.aircraft` | `PerformanceCalculator.aircraft` |
@@ -294,9 +313,9 @@ result is optional, nil where the manual sets no such limit.
 
 #### `PerformanceCalculator`
 
-None of these throws in 3.0. Each takes a request, whose fields can be changed one at a time.
+None of these throws in 3.2. Each takes a request, whose fields can be changed one at a time.
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `init(settings:)`, `settings` | `init(aircraft:policies:reader:mode:)`, and the properties `aircraft`, `policies`, `reader` and `mode` |
 | `takeoff(conditions:weight:runway:airConditionerOn:safetyFactor:)` | `takeoff(_:)` with a `RunwayRequest` |
@@ -318,7 +337,7 @@ None of these throws in 3.0. Each takes a request, whose fields can be changed o
 are gone. A model had one property for each figure. A report has them together, and a `Calculation`
 computes any one.
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `takeoffRunFt`, `takeoffDistanceFt`, `takeoffClimbGradientFtNM`, `takeoffClimbRateFtMin` | `takeoff(_:).results`: `takeoffRun`, `takeoffDistance`, `takeoffClimbGradient`, `takeoffClimbRate` |
 | `landingRunFt`, `landingDistanceFt`, `VrefKts`, `meetsGoAroundClimbGradient` | `landing(_:).results`: `landingRun`, `landingDistance`, `Vref`, `meetsGoAroundClimbGradient` |
@@ -333,7 +352,7 @@ computes any one.
 
 #### `PerformanceCalculationService`
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `PerformanceCalculationService`, `DefaultPerformanceCalculationService`, `DefaultPerformanceCalculationService.shared` | `PerformanceCalculator`, a value that is cheap to make. To substitute a fake in tests, declare a protocol of your own that it conforms to |
 | `calculateTakeoff(for:safetyFactor:)` | `calculator.takeoff(_:)`, with the factor in `policies` |
@@ -342,7 +361,7 @@ computes any one.
 
 #### Reports
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `TakeoffResults.takeoffRun`, `takeoffDistance`, `takeoffClimbGradient`, `takeoffClimbRate` | Same names, each a `ReportFigure`. Its `value` is what 2.x gave |
 | `LandingResults.landingRun`, `landingDistance`, `Vref` | Same names, each a `ReportFigure`. Its `value` is what 2.x gave |
@@ -355,7 +374,7 @@ computes any one.
 
 #### Breakdowns
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `DistanceBreakdown` | `Breakdown`, which any figure can have |
 | `DistanceBreakdown.baseFt` | `Breakdown.base`, in `Breakdown.unit` |
@@ -379,7 +398,7 @@ correction of a package that has no kind of its own. Show its `label`.
 
 `PerformanceNote` is a struct with a `kind`, the `fields` it is about, a `code` and a `severity`.
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `PerformanceNotes`, with `takeoffNotes(for:inputs:)`, `landingNotes(for:inputs:)` and `inputNotes(for:inputs:)` | `report.notes` |
 | `PerformanceNoteInputs`, `PerformanceNoteInputs.init(settings:configuration:runway:conditions:zeroFuelWeight:fuel:obstacle:)` | The `RunwayRequest` the report is computed from |
@@ -394,7 +413,7 @@ correction of a package that has no kind of its own. Show its `label`.
 
 Each case has a kind in its place:
 
-| `PerformanceNote` in 2.x | `PerformanceNote.Kind` in 3.0 | `code` |
+| `PerformanceNote` in 2.x | `PerformanceNote.Kind` in 3.2 | `code` |
 | --- | --- | --- |
 | `offscaleHigh` | `offscale(.high, inputs:isExtrapolated:)` | `offscale_high` |
 | `offscaleLow` | `inputHeld(_:value:heldAt:given:)` where a table was read at its edge, `offscale(.low, inputs:isExtrapolated:)` where an equation was read beyond it or there is no figure | `input_held`, `offscale_low` |
@@ -433,7 +452,7 @@ which isn't to say that it is long enough.
 
 #### Climb profiles
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `ClimbProfileGenerator`, `ClimbProfileGenerator.generate(windsAloft:weightLb:aircraft:seaLevelPressureInHg:useRegressionModel:)` | `calculator.climbProfile(_:)` with a `ClimbRequest(loadout:schedules:levels:course:)` |
 | `ClimbProfileGenerator.standardObservations(conditions:fieldElevation:)` | Nothing. Which air to assume is yours to decide. Build `ClimbLevel`s with a calm wind, from the field up, that carry the field's difference from standard temperature |
@@ -465,7 +484,7 @@ which isn't to say that it is long enough.
 
 #### Contamination and errors
 
-| 2.x | 3.0 |
+| 2.x | 3.2 |
 | --- | --- |
 | `Contamination.shallowestTabulatedDepth`, `Contamination.deepestTabulatedDepth` | Nothing. Depths differ by aircraft. For a depth outside them, the `offscale` note's `nearest` has the edge |
 | `PerformanceDataError.missingResiduals(table:)` | A `Refusal` of kind `invalidPackage`, which the figure carries |
@@ -479,7 +498,7 @@ which isn't to say that it is long enough.
 These were on `main` after 2.0.1 but never in a release. The table is for code built from `main`. If
 you come from 2.0.1, see [Added](#added) instead.
 
-| `main` | 3.0 |
+| `main` | 3.2 |
 | --- | --- |
 | `PerformancePackage.aircraft` | `PerformancePackage.id` |
 | `PerformancePackage.configurationNames` | `PerformancePackage.configurations`, with a title and documents for each |

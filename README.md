@@ -86,7 +86,7 @@ An uncertainty is one standard deviation, not a confidence interval or a safety 
 ## Aircraft data
 
 From version 3.2.0 this library contains no performance data. The separate package
-[AircraftData](https://github.com/SF50-TOLD/AircraftData) has data for 58 aircraft types, extracted
+[AircraftData](https://github.com/SF50-TOLD/AircraftData) has data for 60 aircraft types, extracted
 from their flight manuals. Its README shows how to add only the aircraft you need. You can also
 supply packages of your own.
 

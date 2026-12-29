@@ -5,7 +5,7 @@ Give the library the data packages of the aircraft you support.
 ## Overview
 
 The library ships no aircraft data. The separate package
-[AircraftData](https://github.com/SF50-TOLD/AircraftData) has data packages for 58 aircraft types,
+[AircraftData](https://github.com/SF50-TOLD/AircraftData) has data packages for 60 aircraft types,
 extracted from their flight manuals, and its README shows how to add only the ones you need. You can
 also supply packages of your own.
 
